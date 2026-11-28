@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -147,6 +148,22 @@ private fun GeneralSettingsScreen(
                 .fillMaxSize()
                 .focusRestorer()
         ) {
+            item { SectionLabel("APPEARANCE") }
+            item {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val presets = com.nmaclean.tvheadend.ui.theme.ThemePresets.all
+                val currentPalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
+                SettingsRowItem(
+                    title = "App Theme",
+                    summary = "Current: ${currentPalette.displayName} (click to cycle)",
+                    badgeText = currentPalette.displayName,
+                    onClick = {
+                        val idx = presets.indexOfFirst { it.id == currentPalette.id }
+                        val next = presets[(idx + 1) % presets.size]
+                        com.nmaclean.tvheadend.ui.theme.ThemeRepository.selectTheme(context, next.id)
+                    }
+                )
+            }
             item { SectionLabel("PLAYBACK & DIAGNOSTICS") }
             item {
                 SettingsRowItem(
