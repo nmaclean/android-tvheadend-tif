@@ -77,11 +77,13 @@ class MainActivity : ComponentActivity() {
             TvhSyncManager.clearAllChannelsAndPrograms(this)
         }
 
+        com.nmaclean.tvheadend.ui.theme.ThemeRepository.init(this)
         TvhSyncWorker.schedulePeriodicSync(this)
         HtspConnectionPool.preconnectAsync(this)
 
         setContent {
-            TvTheme {
+            val activePalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
+            TvTheme(palette = activePalette) {
                 TvhLauncherShell(
                     onTuneChannel = { channel -> launchPlayerForChannel(channel) },
                     onOpenSettings = { startActivity(Intent(this, InputManagerActivity::class.java)) },

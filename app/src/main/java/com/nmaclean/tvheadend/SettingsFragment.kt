@@ -26,6 +26,22 @@ class SettingsFragment : PreferenceFragmentCompat() {
         preferenceManager.sharedPreferencesName = "tvh_settings"
         setPreferencesFromResource(R.xml.preferences, rootKey)
 
+        findPreference<androidx.preference.ListPreference>("app_theme")?.apply {
+            val presets = com.nmaclean.tvheadend.ui.theme.ThemePresets.all
+            entries = presets.map { it.displayName }.toTypedArray()
+            entryValues = presets.map { it.id }.toTypedArray()
+            val current = com.nmaclean.tvheadend.ui.theme.ThemePreferences(requireContext()).getSelectedPalette()
+            value = current.id
+            summary = "Current: ${current.displayName}"
+            setOnPreferenceChangeListener { _, newValue ->
+                val themeId = newValue as String
+                com.nmaclean.tvheadend.ui.theme.ThemeRepository.selectTheme(requireContext(), themeId)
+                val updated = com.nmaclean.tvheadend.ui.theme.ThemePresets.findById(themeId)
+                summary = "Current: ${updated.displayName}"
+                true
+            }
+        }
+
         val debugPref = findPreference<SwitchPreferenceCompat>("streaming_debug")
         debugPref?.apply {
             val updateSummary = { isChecked: Boolean ->
