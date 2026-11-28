@@ -87,7 +87,7 @@ fun TvhMediaCard(
                         .fillMaxSize()
                         .background(
                             Brush.linearGradient(
-                                listOf(Color(0xFF1A2942), Color(0xFF0E1728))
+                                listOf(MidnightCyanTokens.CardBgElevated, MidnightCyanTokens.CardBg)
                             )
                         ),
                     contentAlignment = Alignment.Center

@@ -359,7 +359,7 @@ class TvPlayerActivity : FragmentActivity() {
                         ) {
                             androidx.tv.material3.Text(
                                 text = "CH $typedNum",
-                                color = androidx.compose.ui.graphics.Color(0xFF00E5FF),
+                                color = com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens.CyanAccent,
                                 fontSize = 24.sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                             )

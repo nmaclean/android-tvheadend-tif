@@ -120,7 +120,7 @@ private fun RailNavItem(
 ) {
     var itemFocused by remember { mutableStateOf(false) }
     val pillColor = when {
-        selected -> Color(0xFF0E2A40)
+        selected -> MidnightCyanTokens.CardBgElevated
         itemFocused -> MidnightCyanTokens.CardBgElevated
         else -> Color.Transparent
     }
