@@ -715,13 +715,19 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
 
         if (isAudio && mimeType == MimeTypes.AUDIO_AAC) {
             val loasParser = loasLatmParsers.getOrPut(streamIndex) { LoasLatmParser() }
-            if (loasParser.isLoasPacket(buffer, payloadOffset, payloadLength)) {
-                val rawAac = loasParser.extractRawAac(buffer, payloadOffset, payloadLength)
-                if (rawAac != null) {
-                    trackOutput.sampleData(ParsableByteArray(rawAac), rawAac.size)
-                    trackOutput.sampleMetadata(sampleTimeUs, C.BUFFER_FLAG_KEY_FRAME, rawAac.size, 0, null)
-                    return
-                }
+            val isLoas = loasParser.isLoasPacket(buffer, payloadOffset, payloadLength)
+            val rawAac = if (isLoas) loasParser.extractRawAac(buffer, payloadOffset, payloadLength) else null
+            if (isLoas && rawAac == null) {
+                val preview = (0 until minOf(8, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
+                Log.w(TAG, "LOAS packet failed to parse (len=$payloadLength, bytes=[$preview])")
+            } else if (!isLoas && payloadLength > 0 && buffer[payloadOffset] != 0xFF.toByte()) {
+                val preview = (0 until minOf(8, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
+                Log.d(TAG, "Non-LOAS/ADTS AAC packet (len=$payloadLength, bytes=[$preview])")
+            }
+            if (rawAac != null) {
+                trackOutput.sampleData(ParsableByteArray(rawAac), rawAac.size)
+                trackOutput.sampleMetadata(sampleTimeUs, C.BUFFER_FLAG_KEY_FRAME, rawAac.size, 0, null)
+                return
             }
         }
 
