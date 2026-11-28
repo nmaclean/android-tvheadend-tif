@@ -183,6 +183,8 @@ object EpgRepository {
         val selectionArgs = arrayOf(startWindowMs.toString(), endWindowMs.toString())
         val sortOrder = "${TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS} ASC"
 
+        // TvProvider on Android 14+ rejects selection on Programs.CONTENT_URI; use per-channel program URIs directly.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         try {
             context.contentResolver.query(
                 TvContract.Programs.CONTENT_URI,
@@ -215,6 +217,7 @@ object EpgRepository {
             }
         } catch (e: Exception) {
             Log.d(TAG, "Bulk Programs.CONTENT_URI query unavailable, falling back to per-channel queries: ${e.message}")
+        }
         }
 
         if (map.isNotEmpty()) {

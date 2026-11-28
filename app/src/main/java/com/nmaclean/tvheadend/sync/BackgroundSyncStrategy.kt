@@ -2,6 +2,7 @@ package com.nmaclean.tvheadend.sync
 
 import android.content.ComponentName
 import android.content.Context
+import android.util.Log
 import androidx.work.ListenableWorker.Result
 import com.nmaclean.tvheadend.iptv.epg.IptvEpgSettingsStore
 import com.nmaclean.tvheadend.iptv.epg.IptvEpgSyncer
@@ -61,51 +62,58 @@ class IptvEpgSyncStrategy : BackgroundSyncStrategy {
         val epgUrlStr = store.epgUrl.trim()
         val localEpg = File(context.filesDir, "iptv_epg.xml")
 
-        try {
-            val url = URL(epgUrlStr)
-            val conn = url.openConnection() as HttpURLConnection
-            conn.connectTimeout = 10000
-            conn.readTimeout = 15000
-            conn.inputStream.use { netStream ->
-                localEpg.outputStream().use { fileOut ->
-                    netStream.copyTo(fileOut)
-                }
-            }
-            conn.disconnect()
-        } catch (_: Exception) {
-            val fallbackUrlStr = store.epgFallbackUrl.trim()
-            if (fallbackUrlStr.startsWith("http")) {
-                try {
-                    val url = URL(fallbackUrlStr)
-                    val conn = url.openConnection() as HttpURLConnection
-                    conn.connectTimeout = 10000
-                    conn.readTimeout = 15000
-                    conn.inputStream.use { netStream ->
-                        localEpg.outputStream().use { fileOut ->
-                            netStream.copyTo(fileOut)
-                        }
-                    }
+        fun downloadToFile(targetUrl: String): Boolean {
+            return try {
+                Log.i("IptvEpgSyncStrategy", "Downloading XMLTV EPG from $targetUrl")
+                val url = URL(targetUrl)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connectTimeout = 10000
+                conn.readTimeout = 15000
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    Log.w("IptvEpgSyncStrategy", "HTTP $code fetching XMLTV from $targetUrl")
                     conn.disconnect()
-                } catch (_: Exception) {
-                    return Result.retry()
+                    return false
                 }
-            } else {
-                return Result.retry()
+                conn.inputStream.use { netStream ->
+                    localEpg.outputStream().use { fileOut ->
+                        netStream.copyTo(fileOut)
+                    }
+                }
+                conn.disconnect()
+                localEpg.exists() && localEpg.length() > 0L
+            } catch (e: Exception) {
+                Log.w("IptvEpgSyncStrategy", "Failed downloading XMLTV from $targetUrl: ${e.message}")
+                false
             }
         }
 
-        if (!localEpg.exists() || localEpg.length() == 0L) return Result.retry()
+        val candidates = buildList {
+            if (epgUrlStr.startsWith("http")) add(epgUrlStr)
+            val fb = store.epgFallbackUrl.trim()
+            if (fb.startsWith("http") && fb != epgUrlStr) add(fb)
+            val altDefault = "https://example.invalid/tv/epg.xml"
+            if (altDefault !in this) add(altDefault)
+        }
 
-        try {
+        val downloaded = candidates.any { downloadToFile(it) }
+        if (!downloaded || !localEpg.exists() || localEpg.length() == 0L) {
+            Log.w("IptvEpgSyncStrategy", "All XMLTV download candidates failed (${candidates.joinToString()}); retrying.")
+            return Result.retry()
+        }
+
+        return try {
             val minEpoch = System.currentTimeMillis() - 12 * 3600 * 1000L
             val parseResult = localEpg.inputStream().use { StreamingXmltvParser.parse(it, minEpochMs = minEpoch) }
             val allowlistRepo = AllowlistRepository(context.filesDir)
             val iptvComponent = ComponentName(context, IptvTvInputService::class.java)
             val epgSyncer = IptvEpgSyncer(context.contentResolver, iptvComponent, allowlistRepo)
-            epgSyncer.syncPrograms(parseResult)
-            return Result.success()
-        } catch (_: Exception) {
-            return Result.failure()
+            val synced = epgSyncer.syncPrograms(parseResult)
+            Log.i("IptvEpgSyncStrategy", "IPTV EPG sync completed with $synced programmes synced.")
+            Result.success()
+        } catch (e: Exception) {
+            Log.e("IptvEpgSyncStrategy", "IPTV EPG parse/sync failed: ${e.message}", e)
+            Result.failure()
         }
     }
 }

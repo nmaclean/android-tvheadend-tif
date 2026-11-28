@@ -304,7 +304,7 @@ fun GuideScreen(
                     focusedRowIndex = idx
                     lazyListState.scrollToItem(idx)
                     try {
-                        cellFocusRequesters.getOrNull(idx)?.firstOrNull()?.requestFocus()
+                        try { cellFocusRequesters.getOrNull(idx)?.firstOrNull()?.requestFocus() } catch (_: IllegalStateException) {}
                     } catch (_: Exception) {}
                 }
             }
@@ -384,7 +384,7 @@ fun GuideScreen(
                                     } else {
                                         isVerticalNav = false
                                         try {
-                                            pillsFocusRequester.requestFocus()
+                                            try { pillsFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
                                         } catch (_: Exception) {}
                                     }
                                     true

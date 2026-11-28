@@ -19,6 +19,6 @@ data class EpgParseResult(
 )
 
 object IptvEpgConstants {
-    const val DEFAULT_IPTV_EPG_URL = "http://localhost/xmltv.xml"
+    const val DEFAULT_IPTV_EPG_URL = "https://example.invalid/tv/xmltv.xml"
     val DEFAULT_EPG_PATHS = listOf("/xmltv.xml", "/epg.xml", "xmltv.xml", "epg.xml")
 }

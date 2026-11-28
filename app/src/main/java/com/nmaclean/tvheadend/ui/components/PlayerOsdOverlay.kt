@@ -99,7 +99,7 @@ fun PlayerOsdOverlay(
         if (visible) {
             delay(60L)
             try {
-                guideFocusRequester.requestFocus()
+                try { guideFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
             } catch (_: Exception) {}
         }
     }
