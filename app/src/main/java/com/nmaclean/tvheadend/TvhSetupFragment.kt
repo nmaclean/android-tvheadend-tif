@@ -113,10 +113,6 @@ internal object TvhSetupActions {
             }
         }
     }
-                }
-            }
-        }
-    }
 }
 
 class TvhCredentialsFragment : GuidedStepSupportFragment() {
