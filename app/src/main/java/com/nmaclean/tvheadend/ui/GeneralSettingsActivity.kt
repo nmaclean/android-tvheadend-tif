@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -151,18 +152,86 @@ private fun GeneralSettingsScreen(
             item { SectionLabel("APPEARANCE") }
             item {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val presets = com.nmaclean.tvheadend.ui.theme.ThemePresets.all
                 val currentPalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
+                var showThemePicker by remember { mutableStateOf(false) }
+
                 SettingsRowItem(
                     title = "App Theme",
-                    summary = "Current: ${currentPalette.displayName} (click to cycle)",
+                    summary = "Current: ${currentPalette.displayName}",
                     badgeText = currentPalette.displayName,
-                    onClick = {
-                        val idx = presets.indexOfFirst { it.id == currentPalette.id }
-                        val next = presets[(idx + 1) % presets.size]
-                        com.nmaclean.tvheadend.ui.theme.ThemeRepository.selectTheme(context, next.id)
-                    }
+                    onClick = { showThemePicker = true }
                 )
+
+                if (showThemePicker) {
+                    androidx.compose.ui.window.Dialog(onDismissRequest = { showThemePicker = false }) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(currentPalette.bgBottom)
+                                .padding(20.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Select App Theme",
+                                    color = currentPalette.accent,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                LazyColumn(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(com.nmaclean.tvheadend.ui.theme.ThemePresets.all.size) { idx ->
+                                        val preset = com.nmaclean.tvheadend.ui.theme.ThemePresets.all[idx]
+                                        val isSelected = preset.id == currentPalette.id
+                                        var focused by remember { mutableStateOf(false) }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .focusCyanBorder(isFocused = focused, cornerRadius = 10.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (focused) currentPalette.surfaceElevated else currentPalette.surface)
+                                                .onFocusChanged { focused = it.isFocused }
+                                                .clickable {
+                                                    com.nmaclean.tvheadend.ui.theme.ThemeRepository.selectTheme(context, preset.id)
+                                                    showThemePicker = false
+                                                }
+                                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(preset.bgTop))
+                                                    Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(preset.surface))
+                                                    Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(preset.accent))
+                                                }
+                                                Text(
+                                                    text = preset.displayName,
+                                                    color = currentPalette.textPrimary,
+                                                    fontSize = 15.sp,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                                )
+                                            }
+                                            if (isSelected) {
+                                                Text(
+                                                    text = "✓",
+                                                    color = currentPalette.accent,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
             item { SectionLabel("PLAYBACK & DIAGNOSTICS") }
             item {
