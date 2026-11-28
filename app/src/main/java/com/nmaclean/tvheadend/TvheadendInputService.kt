@@ -197,7 +197,7 @@ class TvheadendInputService : TvInputService() {
                 }
             }.apply {
                 setEnableDecoderFallback(true)
-                setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+                setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             }
 
             val loadControl = DefaultLoadControl.Builder()
