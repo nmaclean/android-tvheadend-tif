@@ -736,6 +736,10 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
         }
 
         if (isAudio && mimeType == MimeTypes.AUDIO_AAC && payloadLength >= 7 && buffer[payloadOffset] == 0xFF.toByte() && (buffer[payloadOffset + 1].toInt() and 0xF6) == 0xF0) {
+            if (audioPktCount <= 3) {
+                val hdr = (0 until minOf(9, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
+                Log.i(TAG, "ADTS_IN payloadLen=$payloadLength bytes=[$hdr]")
+            }
             var offset = 0
             var sampleCount = 0
             var lastFrameDurationUs = 21333L
