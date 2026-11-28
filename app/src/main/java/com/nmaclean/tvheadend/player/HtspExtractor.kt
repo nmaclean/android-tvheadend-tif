@@ -725,6 +725,10 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                 Log.d(TAG, "Non-LOAS/ADTS AAC packet (len=$payloadLength, bytes=[$preview])")
             }
             if (rawAac != null) {
+                if (audioPktCount <= 3) {
+                    val outPreview = (0 until minOf(8, rawAac.size)).joinToString(" ") { "%02X".format(rawAac[it]) }
+                    Log.i(TAG, "AAC_OUT[LOAS] len=${rawAac.size} bytes=[$outPreview]")
+                }
                 trackOutput.sampleData(ParsableByteArray(rawAac), rawAac.size)
                 trackOutput.sampleMetadata(sampleTimeUs, C.BUFFER_FLAG_KEY_FRAME, rawAac.size, 0, null)
                 return
