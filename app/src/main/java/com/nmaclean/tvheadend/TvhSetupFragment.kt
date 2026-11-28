@@ -69,7 +69,7 @@ class TvhWelcomeFragment : GuidedStepSupportFragment() {
             ID_DISABLE -> {
                 val ctx = requireContext().applicationContext
                 TvhSetupActions.disableAndRefresh(ctx)
-                Toast.makeText(activity, "Settings kept • Channel list removed & refreshing", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, "Tvheadend disabled • Settings kept & channels cleared", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -79,21 +79,40 @@ internal object TvhSetupActions {
     fun setTvheadendTifEnabled(appContext: android.content.Context, enabled: Boolean) {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
         prefs.edit().putBoolean("tvheadend_tif_enabled", enabled).apply()
+        TvhTifSettings(appContext).isTifEnabled = enabled
         if (!enabled) {
-            com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
-            TvhSyncManager.clearAllChannelsAndPrograms(appContext)
             com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
+            com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
+        }
+        val hasHost = TvhTifSettings(appContext).host.isNotBlank()
+        if (hasHost) {
+            thread(name = "tvh-enable-refresh") {
+                try {
+                    if (!enabled) {
+                        TvhSyncManager.clearAllChannelsAndPrograms(appContext)
+                    } else {
+                        TvhSyncManager.performSync(appContext)
+                    }
+                } catch (_: Throwable) {
+                }
+            }
         }
     }
 
-    fun disableAndRefresh(appContext: android.content.Context) {
-        setTvheadendTifEnabled(appContext, false)
-        val hasHost = false
-        if (hasHost) {
-            thread(name = "tvh-disable-refresh") {
-                try {
-                    TvhSyncManager.performSync(appContext)
-                } catch (_: Throwable) {
+    fun disableAndRefresh(appContext: android.content.Context, onComplete: (() -> Unit)? = null) {
+        TvhTifSettings(appContext).isTifEnabled = false
+        com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
+        com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
+        thread(name = "tvh-disable-purge") {
+            try {
+                TvhSyncManager.clearAllChannelsAndPrograms(appContext)
+            } finally {
+                onComplete?.let { callback ->
+                    android.os.Handler(android.os.Looper.getMainLooper()).post(callback)
+                }
+            }
+        }
+    }
                 }
             }
         }
@@ -325,7 +344,7 @@ class TvhCredentialsFragment : GuidedStepSupportFragment() {
         if (action.id == ID_DISABLE) {
             val ctx = requireContext().applicationContext
             TvhSetupActions.disableAndRefresh(ctx)
-            Toast.makeText(activity, "Settings kept • Channel list removed & refreshing", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Tvheadend disabled • Settings kept & channels cleared", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -372,6 +391,8 @@ class TvhCredentialsFragment : GuidedStepSupportFragment() {
             Log.d(TAG, "Saving settings - Host: '${values.host}', Port: ${values.htspPort}, HTTP Port: ${values.httpPort}, User: '${values.username}'")
 
             val settings = TvhTifSettings(requireContext())
+            settings.isTifEnabled = true
+            com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
             settings.host = values.host
             settings.htspPort = values.htspPort
             settings.httpPort = values.httpPort
