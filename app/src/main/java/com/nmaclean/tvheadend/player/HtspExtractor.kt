@@ -38,6 +38,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     private val trackTypes = mutableMapOf<Long, Int>()
     private val trackMimeTypes = mutableMapOf<Long, String>()
     private val trackSampleRates = mutableMapOf<Long, Int>()
+    private val loasLatmParsers = mutableMapOf<Long, LoasLatmParser>()
     private val trackHasCsd = mutableMapOf<Long, Boolean>()
     private val trackWidths = mutableMapOf<Long, Int>()
     private val trackHeights = mutableMapOf<Long, Int>()
@@ -709,6 +710,18 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             }
             if (videoPktCount == 1) {
                 Log.i(TAG, "First video sample output: pts=$ptsUs us -> sampleTimeUs=$sampleTimeUs us")
+            }
+        }
+
+        if (isAudio && mimeType == MimeTypes.AUDIO_AAC) {
+            val loasParser = loasLatmParsers.getOrPut(streamIndex) { LoasLatmParser() }
+            if (loasParser.isLoasPacket(buffer, payloadOffset, payloadLength)) {
+                val rawAac = loasParser.extractRawAac(buffer, payloadOffset, payloadLength)
+                if (rawAac != null) {
+                    trackOutput.sampleData(ParsableByteArray(rawAac), rawAac.size)
+                    trackOutput.sampleMetadata(sampleTimeUs, C.BUFFER_FLAG_KEY_FRAME, rawAac.size, 0, null)
+                    return
+                }
             }
         }
 
