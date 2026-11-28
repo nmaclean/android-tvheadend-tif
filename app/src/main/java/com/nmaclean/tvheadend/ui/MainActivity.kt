@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val activePalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
+            androidx.compose.runtime.key(activePalette.id) {
             TvTheme(palette = activePalette) {
                 TvhLauncherShell(
                     onTuneChannel = { channel -> launchPlayerForChannel(channel) },
@@ -100,6 +101,7 @@ class MainActivity : ComponentActivity() {
                         promptDeleteSeriesRule(rule, onRefresh)
                     }
                 )
+            }
             }
         }
     }
