@@ -917,4 +917,54 @@ class TvheadendInputService : TvInputService() {
             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_TUNING)
         }
     }
+
+    override fun onCreateRecordingSession(inputId: String): RecordingSession {
+        return TvheadendRecordingSession(this)
+    }
+
+    private inner class TvheadendRecordingSession(
+        private val context: Context
+    ) : RecordingSession(context) {
+        private var tunedChannelUri: Uri? = null
+
+        override fun onTune(channelUri: Uri) {
+            tunedChannelUri = channelUri
+            notifyTuned(channelUri)
+        }
+
+        override fun onStartRecording(programUri: Uri?) {
+            val chUri = tunedChannelUri
+            if (chUri == null) {
+                notifyError(TvInputManager.RECORDING_ERROR_UNKNOWN)
+                return
+            }
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val channelId = android.content.ContentUris.parseId(chUri)
+                    val values = android.content.ContentValues().apply {
+                        put(TvContract.RecordedPrograms.COLUMN_INPUT_ID, TvContract.buildInputId(
+                            android.content.ComponentName(context, TvheadendInputService::class.java)
+                        ))
+                        put(TvContract.RecordedPrograms.COLUMN_CHANNEL_ID, channelId)
+                        put(TvContract.RecordedPrograms.COLUMN_START_TIME_UTC_MILLIS, System.currentTimeMillis())
+                        put(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS, System.currentTimeMillis() + 3600_000L)
+                        put(TvContract.RecordedPrograms.COLUMN_TITLE, "TVHeadend Recording")
+                    }
+                    val inserted = context.contentResolver.insert(TvContract.RecordedPrograms.CONTENT_URI, values)
+                    notifyRecordingStopped(inserted)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Recording failed: ${e.message}", e)
+                    notifyError(TvInputManager.RECORDING_ERROR_UNKNOWN)
+                }
+            }
+        }
+
+        override fun onStopRecording() {
+            notifyRecordingStopped(null)
+        }
+
+        override fun onRelease() {
+            tunedChannelUri = null
+        }
+    }
 }
