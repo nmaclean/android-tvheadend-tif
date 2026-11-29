@@ -41,6 +41,9 @@ object StreamingM3uParser {
                 hasExtInf = true
                 currentTvgId = extractAttribute(trimmed, "tvg-id")
                 currentChannelNumber = extractAttribute(trimmed, "tvg-chno") ?: extractAttribute(trimmed, "channel-number")
+                if (candidates.size < 3) {
+                    android.util.Log.i("StreamingM3uParser", "TEMP_DEBUG: parsed ch[${candidates.size}] tvg-chno=$currentChannelNumber")
+                }
                 currentTvgLogo = extractAttribute(trimmed, "tvg-logo")
                 currentGroupTitle = extractAttribute(trimmed, "group-title") ?: "Uncategorized"
 

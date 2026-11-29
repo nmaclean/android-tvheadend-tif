@@ -275,7 +275,7 @@ fun GuideScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         val rowProgramsByChannelId = remember(filteredChannels, guidePrograms, currentEpg, alignedStartMs, windowEndMs) {
-            filteredChannels.associate { ch ->
+            val result = filteredChannels.associate { ch ->
                 val raw = guidePrograms[ch.id].orEmpty().ifEmpty {
                     listOfNotNull(currentEpg[ch.id]?.currentProgram, currentEpg[ch.id]?.nextProgram)
                 }
@@ -284,6 +284,8 @@ fun GuideScreen(
                     .map { prog -> prog to TifUiRepository.classifyEpgGenre(prog.title, prog.summary, ch.name) }
                 ch.id to items
             }
+            android.util.Log.i("GuideScreen", "TEMP_DEBUG: channels=${filteredChannels.size}, guideKeys=${guidePrograms.size}, nonEmptyRows=${result.count { it.value.isNotEmpty() }}, sampleId=${filteredChannels.firstOrNull()?.id} inGuide=${filteredChannels.firstOrNull()?.id?.let { guidePrograms.containsKey(it) }}")
+            result
         }
 
         val initialRowIndex = remember(initialChannelId, filteredChannels) {
