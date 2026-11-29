@@ -1,7 +1,7 @@
 package com.nmaclean.tvheadend.iptv.epg
 
 import android.content.Context
-import com.nmaclean.tvheadend.sync.IptvEpgSyncStrategy
+import com.nmaclean.tvheadend.iptv.epg.IptvEpgSyncStrategy
 import com.nmaclean.tvheadend.sync.TvheadendSyncStrategy
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

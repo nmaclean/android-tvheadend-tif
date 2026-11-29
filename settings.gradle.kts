@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "android-tvheadend-modern"
-include(":app", ":tif-iptv")
+include(":app", ":tif-iptv", ":tif-tvheadend")
