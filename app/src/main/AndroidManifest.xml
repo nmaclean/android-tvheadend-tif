@@ -104,7 +104,7 @@
 
         <service
             android:name="com.nmaclean.tvheadend.TvheadendInputService"
-            android:label="@string/app_name"
+            android:label="Tvheadend"
             android:icon="@drawable/ic_tv_input"
             android:logo="@drawable/tv_banner"
             android:banner="@drawable/tv_banner"
