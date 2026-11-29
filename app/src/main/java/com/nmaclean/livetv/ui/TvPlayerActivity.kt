@@ -57,7 +57,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.nmaclean.livetv.R
-import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecordingStatus
 import com.nmaclean.livetv.model.TvhSettings
@@ -465,7 +464,7 @@ class TvPlayerActivity : FragmentActivity() {
                 playCurrentChannel()
             }
         } else if (selectedChannel.id > 0L) {
-            val tifInputId = TvContract.buildInputId(ComponentName(this, TvheadendInputService::class.java))
+            val tifInputId = ""
             val inputId = if (selectedChannel.inputId.isNotEmpty() && selectedChannel.inputId.contains("/")) selectedChannel.inputId else tifInputId
             currentlyTunedChannelId = selectedChannel.id
             currentlyTunedStreamKey = selectedChannel.uuid.ifEmpty { selectedChannel.id.toString() }
@@ -493,7 +492,7 @@ class TvPlayerActivity : FragmentActivity() {
 
         val idLong = channelId.toLongOrNull()
         if (idLong != null && idLong > 0L) {
-            val tifInputId = TvContract.buildInputId(ComponentName(this, TvheadendInputService::class.java))
+            val tifInputId = ""
             val targetInputId = if (channelInputId.contains("/")) channelInputId else tifInputId
             val logoUri = TvContract.buildChannelLogoUri(idLong).toString()
             val initialChannel = TvhChannel(idLong, channelUuid, channelName, channelNum, logoUri, targetInputId)
@@ -567,7 +566,7 @@ class TvPlayerActivity : FragmentActivity() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val resolver = contentResolver
-                val tifInputId = TvContract.buildInputId(ComponentName(this@TvPlayerActivity, TvheadendInputService::class.java))
+                val tifInputId = ""
                 val loadedChannels = mutableListOf<TvhChannel>()
 
                 resolver.query(
@@ -646,7 +645,7 @@ class TvPlayerActivity : FragmentActivity() {
         if (channelList.isEmpty()) return
         val channel = channelList[currentChannelIndex]
 
-        val tifInputId = TvContract.buildInputId(ComponentName(this, TvheadendInputService::class.java))
+        val tifInputId = ""
         val inputId = if (channel.inputId.isNotEmpty() && channel.inputId.contains("/")) channel.inputId else tifInputId
 
         playerView.visibility = View.GONE
