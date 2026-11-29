@@ -345,6 +345,7 @@ object TifUiRepository {
         windowEndMs: Long,
         forceRefresh: Boolean = false
     ): Map<Long, List<EpgRepository.ProgramInfo>> = withContext(Dispatchers.IO) {
+        Log.i(TAG, "loadGuideWindow: START channels=${channels.size} forceRefresh=$forceRefresh")
         if (!isTvheadendTifEnabled(context)) {
             cachedGuidePrograms = emptyMap()
             cachedGuideAtMs = 0L
