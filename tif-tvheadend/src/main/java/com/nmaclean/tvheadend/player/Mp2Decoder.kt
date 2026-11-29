@@ -1,7 +1,7 @@
-package com.nmaclean.tvheadend.player
+package com.nmaclean.livetv.player
 
 import android.util.Log
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin

@@ -1,6 +1,6 @@
 package com.nmaclean.tvheadend.htsp
 
-import com.nmaclean.tvheadend.model.TvhChannel
+import com.nmaclean.livetv.model.TvhChannel
 
 /**
  * Thread-safe registry store for cached HTSP channels and tags.

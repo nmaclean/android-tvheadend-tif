@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.model
+package com.nmaclean.livetv.model
 
 /**
  * Data model representing a Tvheadend live channel with TV Provider row ID,

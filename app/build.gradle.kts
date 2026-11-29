@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nmaclean.tvheadend"
+    namespace = "com.nmaclean.livetv"
     compileSdk = 34
 
     val ciVersionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull()

@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.model
+package com.nmaclean.livetv.model
 
 /**
  * Global constants for Tvheadend network socket buffers, ExoPlayer buffer targets, and HTSP settings.

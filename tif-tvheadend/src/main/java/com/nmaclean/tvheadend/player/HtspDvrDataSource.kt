@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.player
+package com.nmaclean.livetv.player
 
 import android.content.Context
 import android.net.Uri
@@ -10,7 +10,7 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import com.nmaclean.tvheadend.htsp.HtspClient
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 import java.io.IOException
 
 /**

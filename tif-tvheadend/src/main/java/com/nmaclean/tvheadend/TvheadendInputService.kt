@@ -40,10 +40,10 @@ import androidx.media3.extractor.ExtractorsFactory
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.htsp.HtspClient
 import com.nmaclean.tvheadend.htsp.HtspConnectionPool
-import com.nmaclean.tvheadend.model.TvhConstants
-import com.nmaclean.tvheadend.model.TvhSettings
-import com.nmaclean.tvheadend.player.HtspDataSource
-import com.nmaclean.tvheadend.player.HtspExtractor
+import com.nmaclean.livetv.model.TvhConstants
+import com.nmaclean.livetv.model.TvhSettings
+import com.nmaclean.livetv.player.HtspDataSource
+import com.nmaclean.livetv.player.HtspExtractor
 import com.nmaclean.tvheadend.telemetry.TuneStage
 import com.nmaclean.tvheadend.telemetry.TuneTelemetryTracker
 import java.nio.charset.StandardCharsets
@@ -678,7 +678,7 @@ class TvheadendInputService : TvInputService() {
                 return
             }
             val p = player ?: return
-            val dvrFactory = com.nmaclean.tvheadend.player.HtspDvrDataSource.Factory(this@TvheadendInputService)
+            val dvrFactory = com.nmaclean.livetv.player.HtspDvrDataSource.Factory(this@TvheadendInputService)
             val mediaSource = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(dvrFactory)
                 .createMediaSource(MediaItem.fromUri(Uri.parse("htsp-dvr://$dvrId")))
             p.setMediaSource(mediaSource)

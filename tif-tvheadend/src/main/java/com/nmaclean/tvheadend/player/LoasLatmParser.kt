@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.player
+package com.nmaclean.livetv.player
 
 /**
  * Parses LOAS/LATM (`AudioSyncStream` + `AudioMuxElement`) packets used by DVB-T2

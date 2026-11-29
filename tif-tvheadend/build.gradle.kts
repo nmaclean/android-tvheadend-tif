@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nmaclean.tvheadend.tvh"
+    namespace = "com.nmaclean.tvheadend"
     compileSdk = 34
 
     defaultConfig {

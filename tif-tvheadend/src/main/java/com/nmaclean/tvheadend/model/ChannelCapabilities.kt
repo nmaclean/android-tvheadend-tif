@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.model
+package com.nmaclean.livetv.model
 
 /**
  * Polymorphic playback capabilities resolved per TV Input type and channel.

@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nmaclean.tvheadend.iptv"
+    namespace = "com.nmaclean.iptv"
     compileSdk = 34
 
     defaultConfig {

@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.player
+package com.nmaclean.livetv.player
 
 import android.content.Context
 import android.util.Log
@@ -17,7 +17,7 @@ import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
 import com.nmaclean.tvheadend.htsp.Htsmsg
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 import com.nmaclean.tvheadend.telemetry.TuneStage
 import com.nmaclean.tvheadend.telemetry.TuneTelemetryTracker
 import java.io.EOFException

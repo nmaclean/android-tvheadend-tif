@@ -19,11 +19,11 @@ import androidx.leanback.widget.GuidedAction
 import androidx.leanback.widget.GuidedActionsStylist
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.nmaclean.tvheadend.model.TvhConstants
-import com.nmaclean.tvheadend.model.TvhTifSettings
+import com.nmaclean.livetv.model.TvhConstants
+import com.nmaclean.livetv.model.TvhTifSettings
 import com.nmaclean.tvheadend.sync.TvhSyncManager
 import com.nmaclean.tvheadend.sync.TvhSyncWorker
-import com.nmaclean.tvheadend.tvh.R
+import com.nmaclean.tvheadend.R
 import kotlin.concurrent.thread
 
 class TvhWelcomeFragment : GuidedStepSupportFragment() {
