@@ -360,16 +360,19 @@ object TifUiRepository {
 
         val mapped = mutableMapOf<Long, List<EpgRepository.ProgramInfo>>()
         for ((dbId, list) in rawByDbId) {
-            mapped[dbId] = list
+            Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
+        mapped[dbId] = list
             val htspId = dbToHtsp[dbId]
             if (htspId != null && htspId != dbId) {
-                mapped[htspId] = list
+                Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
+        mapped[htspId] = list
             }
         }
         if (mapped.isNotEmpty()) {
             cachedGuidePrograms = mapped
             cachedGuideAtMs = System.currentTimeMillis()
         }
+        Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
         mapped
     }
 

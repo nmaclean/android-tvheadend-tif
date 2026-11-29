@@ -222,7 +222,8 @@ object EpgRepository {
 
         if (map.isNotEmpty()) {
             Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}): ${map.size} channels, ${map.values.sumOf { it.size }} programs")
-            return map
+            Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
+        return map
         }
 
         val channelIds = mutableListOf<Long>()
@@ -257,6 +258,7 @@ object EpgRepository {
             }.awaitAll()
         }
 
+        Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
         return map
     }
 
