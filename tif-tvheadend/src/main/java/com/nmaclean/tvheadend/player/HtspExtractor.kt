@@ -1001,9 +1001,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                     spsData.constraintsFlagsAndReservedZero2Bits,
                     spsData.levelIdc
                 )
-                if (codecString.isNotEmpty()) {
-                    builder.setCodecs(codecString)
-                }
                 Log.d(TAG, "Parsed H.264 SPS metadata: ${spsData.width}x${spsData.height}, sar=${spsData.pixelWidthHeightRatio}, codecs=$codecString")
             }
         } catch (e: Throwable) {
