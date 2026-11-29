@@ -193,6 +193,7 @@ class IptvTvInputService : TvInputService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            Log.i(TAG, "TEMP_DEBUG: IptvTvInputService state=$playbackState url=$currentStreamUrl")
             when (playbackState) {
                 Player.STATE_READY -> {
                     hasReachedReadyState = true
