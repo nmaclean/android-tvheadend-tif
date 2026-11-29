@@ -158,6 +158,7 @@ class MainActivity : ComponentActivity() {
                     startMs + 12 * 60 * 60_000L
                 )
                 guidePrograms = loadedGuide
+                android.util.Log.i("MainActivity", "TEMP_DEBUG: refreshTick guidePrograms updated size=${loadedGuide.size}")
                 currentEpg = TifUiRepository.deriveCurrentEpgFromWindow(loadedChannels, loadedGuide, now)
             }
         }
@@ -179,13 +180,15 @@ class MainActivity : ComponentActivity() {
                 val startMs = windowStartMs
                 val targetChannels = channels
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    guidePrograms = TifUiRepository.loadGuideWindow(
+                    val loaded = TifUiRepository.loadGuideWindow(
                         this@MainActivity,
                         targetChannels,
                         startMs,
                         startMs + 12 * 60 * 60_000L,
                         forceRefresh = true
                     )
+                    guidePrograms = loaded
+                    android.util.Log.i("MainActivity", "TEMP_DEBUG: GUIDE tab guidePrograms updated size=${loaded.size}")
                 }
             }
         }

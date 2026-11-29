@@ -119,6 +119,9 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                     )
                 }
                 withContext(Dispatchers.IO) {
+                    channels.take(3).forEachIndexed { i, ch ->
+                        android.util.Log.i("M3uCurationVM", "TEMP_DEBUG: saving ch[$i]=${ch.name} channelNumber=${ch.channelNumber}")
+                    }
                     repository.save(channels)
                 }
                 _uiState.update {
