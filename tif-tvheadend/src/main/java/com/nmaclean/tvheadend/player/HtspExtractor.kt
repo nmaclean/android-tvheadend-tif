@@ -49,6 +49,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     private var masterFirstPts: Long = C.TIME_UNSET
     private var masterFirstPtsIsVideo: Boolean = false
     private var masterOffset: Long = 0L
+    private var timelineBaseOffsetUs: Long = 0L
     private val lastRawTimeUsMap = mutableMapOf<Long, Long>()
     private val streamPtsOffsetMap = mutableMapOf<Long, Long>()
     private val lastSampleTimeUsMap = mutableMapOf<Long, Long>()
@@ -426,6 +427,12 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
 
     private fun handleSubscriptionStart(msg: Map<String, Any>) {
         Log.i(TAG, "Handling subscriptionStart message")
+        if (tracksEnded) {
+            val maxLastSample = lastSampleTimeUsMap.values.maxOrNull()
+            if (maxLastSample != null) {
+                timelineBaseOffsetUs = maxLastSample + 40_000L
+            }
+        }
         waitingForSubscriptionStart = false
         masterFirstPts = C.TIME_UNSET
         masterOffset = 0L
@@ -637,7 +644,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             if (masterFirstPts == C.TIME_UNSET) {
                 masterFirstPts = packetMinTime
                 masterFirstPtsIsVideo = (trackType == C.TRACK_TYPE_VIDEO)
-                masterOffset = 0L - masterFirstPts
+                masterOffset = timelineBaseOffsetUs - masterFirstPts
                 Log.i(TAG, "Set masterFirstPts=$masterFirstPts us, masterOffset=$masterOffset us (stream=$streamIndex, isVideo=$masterFirstPtsIsVideo)")
             }
         }
