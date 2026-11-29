@@ -247,15 +247,11 @@ object EpgRepository {
             Log.e(TAG, "Error querying channels for EPG window", e)
         }
 
-        runBlocking(Dispatchers.IO) {
-            channelIds.map { chId ->
-                async {
-                    val progs = getProgramsForChannel(context, chId, startWindowMs, endWindowMs)
-                    if (progs.isNotEmpty()) {
-                        map[chId] = progs.toMutableList()
-                    }
-                }
-            }.awaitAll()
+        for (chId in channelIds) {
+            val progs = getProgramsForChannel(context, chId, startWindowMs, endWindowMs)
+            if (progs.isNotEmpty()) {
+                map[chId] = progs.toMutableList()
+            }
         }
 
         Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
