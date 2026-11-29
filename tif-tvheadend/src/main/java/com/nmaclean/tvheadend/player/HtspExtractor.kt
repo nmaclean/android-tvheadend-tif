@@ -685,7 +685,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
 
         val sampleTimeUs: Long = if (lastSample != null) {
             if (isAudio) {
-                maxOf(calculatedSampleTime, lastSample)
+                if (calculatedSampleTime <= lastSample) lastSample + defaultStepUs else calculatedSampleTime
             } else {
                 // Video B-frames reorder PTS up to 1 second backward relative to last PTS, but clamp larger regressions
                 if (calculatedSampleTime < lastSample && lastSample - calculatedSampleTime > 1_000_000L) {
