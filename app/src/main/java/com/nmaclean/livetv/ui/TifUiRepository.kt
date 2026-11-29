@@ -171,20 +171,14 @@ object TifUiRepository {
 
     fun loadChannelsSync(context: Context): List<TvhChannel> {
         val fromProvider = queryChannelsFromTvProvider(context)
-        if (fromProvider.isNotEmpty()) return fromProvider
-        return cachedChannels
+        cachedChannels = fromProvider
+        return fromProvider
     }
 
     suspend fun loadChannels(context: Context): List<TvhChannel> = withContext(Dispatchers.IO) {
         val fromTvProvider = queryChannelsFromTvProvider(context)
-        if (fromTvProvider.isNotEmpty()) {
-            cachedChannels = fromTvProvider
-            return@withContext fromTvProvider
-        }
-
-        val cached = cachedChannels
-        if (cached.isNotEmpty()) return@withContext cached
-        emptyList()
+        cachedChannels = fromTvProvider
+        fromTvProvider
     }
 
     private fun isInputEnabled(context: Context, inputId: String): Boolean {
