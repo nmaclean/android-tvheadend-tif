@@ -17,7 +17,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "UpdateInstallReceiver"
-        const val ACTION_INSTALL_COMMIT = "com.nmaclean.tvheadend.ACTION_INSTALL_COMMIT"
+        const val ACTION_INSTALL_COMMIT = "com.nmaclean.livetv.ACTION_INSTALL_COMMIT"
         private const val PREFS = "tvh_updater_prefs"
         private const val KEY_PENDING_SELF_UPDATE = "pending_self_update"
 
