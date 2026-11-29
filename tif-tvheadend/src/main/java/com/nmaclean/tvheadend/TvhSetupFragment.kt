@@ -98,7 +98,7 @@ internal object TvhSetupActions {
             com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
         }
         val hasHost = TvhTifSettings(appContext).host.isNotBlank()
-        if (hasHost) {
+        if (!enabled || hasHost) {
             thread(name = "tvh-enable-refresh") {
                 try {
                     if (!enabled) {
