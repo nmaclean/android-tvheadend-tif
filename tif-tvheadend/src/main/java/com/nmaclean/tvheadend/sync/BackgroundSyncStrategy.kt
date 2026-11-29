@@ -4,7 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.work.ListenableWorker.Result
 import com.nmaclean.tvheadend.TvheadendInputService
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 
 interface BackgroundSyncStrategy {
     val workName: String

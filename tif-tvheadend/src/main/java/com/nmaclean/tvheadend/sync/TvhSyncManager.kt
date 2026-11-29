@@ -13,7 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.htsp.HtspClient
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

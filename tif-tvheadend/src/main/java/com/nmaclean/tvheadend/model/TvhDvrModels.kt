@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.model
+package com.nmaclean.livetv.model
 
 /**
  * Status of a Tvheadend DVR entry returned over HTSP.

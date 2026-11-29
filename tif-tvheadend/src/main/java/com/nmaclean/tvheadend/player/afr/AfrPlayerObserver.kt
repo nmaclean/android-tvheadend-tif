@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.player.afr
+package com.nmaclean.livetv.player.afr
 
 import android.view.Surface
 import android.view.Window

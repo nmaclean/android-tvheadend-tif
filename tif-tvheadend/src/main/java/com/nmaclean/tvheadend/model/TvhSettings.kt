@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.model
+package com.nmaclean.livetv.model
 
 import android.content.Context
 

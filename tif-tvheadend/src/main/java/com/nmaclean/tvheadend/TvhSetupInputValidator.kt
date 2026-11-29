@@ -1,6 +1,6 @@
 package com.nmaclean.tvheadend
 
-import com.nmaclean.tvheadend.model.TvhConstants
+import com.nmaclean.livetv.model.TvhConstants
 
 /**
  * Pure input normalization and formatting helpers for the Leanback TIF setup flow.

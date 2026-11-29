@@ -1,7 +1,7 @@
 package com.nmaclean.tvheadend.htsp
 
 import android.util.Log
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 
 /**
  * Lifecycle states for an HTSP socket connection and its reconnection backoff loop.

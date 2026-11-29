@@ -1,10 +1,10 @@
 package com.nmaclean.tvheadend.htsp
 
 import android.util.Log
-import com.nmaclean.tvheadend.model.TvhChannel
-import com.nmaclean.tvheadend.model.TvhConstants
-import com.nmaclean.tvheadend.model.TvhRecording
-import com.nmaclean.tvheadend.model.TvhSeriesRule
+import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvhConstants
+import com.nmaclean.livetv.model.TvhRecording
+import com.nmaclean.livetv.model.TvhSeriesRule
 import com.nmaclean.tvheadend.sync.DvrStateReducer
 import java.io.BufferedInputStream
 import java.io.Closeable
@@ -613,8 +613,8 @@ class HtspClient(val host: String, val port: Int) : Closeable {
             "seq" to seq,
             "subscriptionId" to 1,
             "weight" to 100,
-            "faststart" to if (com.nmaclean.tvheadend.model.TvhTifSettings.isFaststartCached) 1 else 0,
-            "timeshift" to if (com.nmaclean.tvheadend.model.TvhTifSettings.isTimeshiftCached) 1 else 0,
+            "faststart" to if (com.nmaclean.livetv.model.TvhTifSettings.isFaststartCached) 1 else 0,
+            "timeshift" to if (com.nmaclean.livetv.model.TvhTifSettings.isTimeshiftCached) 1 else 0,
             "normts" to 1
         )
 

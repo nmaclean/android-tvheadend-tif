@@ -2,7 +2,7 @@ package com.nmaclean.tvheadend.htsp
 
 import android.content.Context
 import android.util.Log
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

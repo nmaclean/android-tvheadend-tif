@@ -2,12 +2,12 @@ package com.nmaclean.tvheadend.sync
 
 import android.content.Context
 import com.nmaclean.tvheadend.htsp.HtspConnectionPool
-import com.nmaclean.tvheadend.model.TvhChannel
-import com.nmaclean.tvheadend.model.TvhRecording
-import com.nmaclean.tvheadend.model.TvhRecordingStatus
-import com.nmaclean.tvheadend.model.TvhSeriesRule
-import com.nmaclean.tvheadend.model.TvhSettings
-import com.nmaclean.tvheadend.model.computeWatchedPercent
+import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvhRecording
+import com.nmaclean.livetv.model.TvhRecordingStatus
+import com.nmaclean.livetv.model.TvhSeriesRule
+import com.nmaclean.livetv.model.TvhSettings
+import com.nmaclean.livetv.model.computeWatchedPercent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

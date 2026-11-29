@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.player.afr
+package com.nmaclean.livetv.player.afr
 
 import kotlin.math.abs
 

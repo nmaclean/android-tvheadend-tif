@@ -2,7 +2,7 @@ package com.nmaclean.tvheadend.telemetry
 
 import android.os.SystemClock
 import android.util.Log
-import com.nmaclean.tvheadend.model.TvhSettings
+import com.nmaclean.livetv.model.TvhSettings
 import java.util.EnumMap
 
 /**

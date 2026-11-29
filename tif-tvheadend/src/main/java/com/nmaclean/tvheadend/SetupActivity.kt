@@ -3,7 +3,7 @@ package com.nmaclean.tvheadend
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.leanback.app.GuidedStepSupportFragment
-import com.nmaclean.tvheadend.tvh.R
+import com.nmaclean.tvheadend.R
 
 class SetupActivity : FragmentActivity() {
 
