@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.nmaclean.livetv.model.TvhChannel
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.components.TvhMediaCard
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens

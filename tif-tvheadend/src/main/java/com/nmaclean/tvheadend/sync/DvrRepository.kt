@@ -242,10 +242,17 @@ object DvrRepository {
      * Attempts event-based scheduling first if [program.eventId] is known,
      * then seamlessly falls back to channel + start/end time scheduling.
      */
+    data class ProgramInfo(
+        val eventId: Long,
+        val title: String,
+        val startTimeMs: Long,
+        val endTimeMs: Long
+    )
+
     suspend fun scheduleProgram(
         context: Context,
         channel: TvhChannel,
-        program: EpgRepository.ProgramInfo,
+        program: ProgramInfo,
         startExtraMin: Long = 0L,
         stopExtraMin: Long = 0L
     ): Boolean = withContext(Dispatchers.IO) {

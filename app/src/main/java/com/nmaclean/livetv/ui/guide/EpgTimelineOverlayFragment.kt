@@ -33,7 +33,7 @@ import com.nmaclean.livetv.R
 import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhSettings
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

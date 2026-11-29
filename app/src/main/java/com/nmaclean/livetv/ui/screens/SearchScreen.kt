@@ -39,7 +39,7 @@ import androidx.tv.material3.Text
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhRecordingStatus
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.components.TvhMediaCard
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
