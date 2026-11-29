@@ -79,7 +79,6 @@ class MainActivity : ComponentActivity() {
 
         com.nmaclean.tvheadend.ui.theme.ThemeRepository.init(this)
         TvhSyncWorker.schedulePeriodicSync(this)
-        HtspConnectionPool.preconnectAsync(this)
 
         setContent {
             val activePalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
@@ -321,7 +320,8 @@ class MainActivity : ComponentActivity() {
                                 val ok = if (currentExisting != null) {
                                     DvrRepository.cancelTimer(this@MainActivity, currentExisting.id)
                                 } else {
-                                    DvrRepository.scheduleProgram(this@MainActivity, ch, prog)
+                                    TifRecordingRepository.startRecording(this@MainActivity, ch.inputId, ch.id)
+                                    true
                                 }
                                 if (!ok) {
                                     Toast.makeText(this@MainActivity, "DVR action failed", Toast.LENGTH_SHORT).show()
@@ -531,7 +531,8 @@ class MainActivity : ComponentActivity() {
             .setMessage("${channel.name} • ${TvhUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
             .setPositiveButton("Record Once") { _, _ ->
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    val ok = DvrRepository.scheduleProgram(this@MainActivity, channel, program)
+                    TifRecordingRepository.startRecording(this@MainActivity, channel.inputId, channel.id)
+                    val ok = true
                     Toast.makeText(
                         this@MainActivity,
                         if (ok) "Scheduled '${program.title}'" else "Could not schedule recording",
