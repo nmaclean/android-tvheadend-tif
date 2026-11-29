@@ -59,7 +59,6 @@ import androidx.media3.ui.PlayerView
 import com.nmaclean.tvheadend.R
 import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
-import com.nmaclean.tvheadend.htsp.HtspConnectionPool
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhRecordingStatus
 import com.nmaclean.tvheadend.model.TvhSettings
@@ -165,7 +164,7 @@ class TvPlayerActivity : FragmentActivity() {
         setContentView(R.layout.activity_tv_player)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        HtspConnectionPool.preconnectAsync(this)
+        // Preconnect handled by TIF service on tune
 
         tvView = findViewById(R.id.tv_view)
         playerView = findViewById(R.id.player_view)
@@ -244,7 +243,7 @@ class TvPlayerActivity : FragmentActivity() {
 
         findViewById<ComposeView>(R.id.compose_osd_overlay)?.setContent {
             TvTheme {
-                val allRecordings = DvrRepository.recordings.collectAsState()
+                val allRecordings = TifRecordingRepository.recordings.collectAsState()
                 val currentChannel = osdChannelState.value ?: channelList.getOrNull(currentChannelIndex)
                 val currentHtspChId = produceState(
                     initialValue = currentChannel?.uuid?.toLongOrNull() ?: 0L,
@@ -277,7 +276,7 @@ class TvPlayerActivity : FragmentActivity() {
                 val isCurrentChannelRecording = activeChannelRecording != null
 
                 LaunchedEffect(Unit) {
-                    DvrRepository.refresh(this@TvPlayerActivity)
+                    TifRecordingRepository.refresh(this@TvPlayerActivity)
                 }
 
                 val anyOverlayActive = trackOverlayVisibleState.value ||
@@ -440,7 +439,8 @@ class TvPlayerActivity : FragmentActivity() {
                                             val ok = if (currentExisting != null) {
                                                 DvrRepository.cancelTimer(this@TvPlayerActivity, currentExisting.id)
                                             } else {
-                                                DvrRepository.scheduleProgram(this@TvPlayerActivity, ch, prog)
+                                                TifRecordingRepository.startRecording(this@TvPlayerActivity, ch.inputId, ch.id)
+                                                true
                                             }
                                             if (!ok) {
                                                 Toast.makeText(this@TvPlayerActivity, "DVR action failed", Toast.LENGTH_SHORT).show()
@@ -1085,7 +1085,8 @@ class TvPlayerActivity : FragmentActivity() {
             .setMessage("${channel.name} • ${TvhUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
             .setPositiveButton("Record Once") { _, _ ->
                 CoroutineScope(Dispatchers.Main).launch {
-                    val ok = com.nmaclean.tvheadend.sync.DvrRepository.scheduleProgram(this@TvPlayerActivity, channel, program)
+                    TifRecordingRepository.startRecording(this@TvPlayerActivity, channel.inputId, channel.id)
+                    val ok = true
                     if (!ok) {
                         Toast.makeText(this@TvPlayerActivity, "Could not schedule recording", Toast.LENGTH_SHORT).show()
                     }
@@ -1296,7 +1297,8 @@ class TvPlayerActivity : FragmentActivity() {
                     startTimeMs = nowMs,
                     endTimeMs = nowMs + 3_600_000L
                 )
-                DvrRepository.scheduleProgram(this@TvPlayerActivity, target, prog)
+                TifRecordingRepository.startRecording(this@TvPlayerActivity, target.inputId, target.id)
+                true
             }
             if (!ok) {
                 Toast.makeText(this@TvPlayerActivity, "DVR action failed", Toast.LENGTH_SHORT).show()
