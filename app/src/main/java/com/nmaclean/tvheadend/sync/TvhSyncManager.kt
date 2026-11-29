@@ -353,7 +353,9 @@ object TvhSyncManager {
             if (events.isNotEmpty()) {
                 // Delete stale programs across all synced channels in a single operation
                 try {
-                    resolver.delete(TvContract.Programs.CONTENT_URI, null, null)
+                    for (chDbId in channelMap.values) {
+                        resolver.delete(TvContract.buildProgramsUriForChannel(chDbId), null, null)
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to purge existing programs: ${e.message}")
                 }
