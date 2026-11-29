@@ -54,8 +54,7 @@ class IptvTvInputService : TvInputService() {
                 .setBufferDurationsMs(2_500, 15_000, 1_000, 2_000)
                 .build()
             val extractorsFactory = DefaultExtractorsFactory().setTsExtractorFlags(
-                DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
-                    DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+                DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
             )
             val mediaSourceFactory = DefaultMediaSourceFactory(baseContext, extractorsFactory)
             val newPlayer = ExoPlayer.Builder(baseContext, renderersFactory)
