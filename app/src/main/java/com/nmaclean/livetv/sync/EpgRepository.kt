@@ -189,6 +189,7 @@ object EpgRepository {
         val sortOrder = "${TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS} ASC"
 
         // TvProvider on Android 14+ rejects selection on Programs.CONTENT_URI; query without selection and filter in Kotlin.
+        Log.i(TAG, "getAllProgramsInWindow: starting bulk query (targetChannels=${targetChannelIds?.size})")
         try {
             val useSelection = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
             context.contentResolver.query(
@@ -225,6 +226,7 @@ object EpgRepository {
         } catch (e: Exception) {
             Log.d(TAG, "Bulk Programs.CONTENT_URI query unavailable, falling back to per-channel queries: ${e.message}")
         }
+        Log.i(TAG, "getAllProgramsInWindow: bulk query done (mapSize=${map.size}), starting fallback if empty")
 
         if (map.isNotEmpty()) {
             map.values.forEach { it.sortBy { p -> p.startTimeMs } }
