@@ -39,6 +39,13 @@ class IptvTvInputService : TvInputService() {
         private var player: ExoPlayer? = null
         private var surface: Surface? = null
         private var matroskaFallbackAttempted: Boolean = false
+        private val watchdogHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        private var startupWatchdogRunnable: Runnable? = null
+
+        private fun cancelStartupWatchdog() {
+            startupWatchdogRunnable?.let { watchdogHandler.removeCallbacks(it) }
+            startupWatchdogRunnable = null
+        }
         private var currentVolume = 1.0f
 
         init {
@@ -108,6 +115,25 @@ class IptvTvInputService : TvInputService() {
             Log.i(TAG, "IPTV resolved stream url=${resolved.streamUrl}")
             currentStreamUrl = resolved.streamUrl
             matroskaFallbackAttempted = false
+            cancelStartupWatchdog()
+            if (resolved.streamUrl.contains("profile=pass")) {
+                val r = Runnable {
+                    val url = currentStreamUrl
+                    if (!matroskaFallbackAttempted && url != null && url.contains("profile=pass")) {
+                        matroskaFallbackAttempted = true
+                        val fallbackUrl = url.replace("profile=pass", "profile=matroska")
+                        currentStreamUrl = fallbackUrl
+                        Log.w(TAG, "Startup watchdog (5s): falling back from pass to matroska: $fallbackUrl")
+                        player?.let { p ->
+                            p.setMediaItem(MediaItem.fromUri(Uri.parse(fallbackUrl)))
+                            p.prepare()
+                            p.playWhenReady = true
+                        }
+                    }
+                }
+                startupWatchdogRunnable = r
+                watchdogHandler.postDelayed(r, 5_000L)
+            }
 
             val p = getOrCreatePlayer()
             p.stop()
@@ -145,6 +171,7 @@ class IptvTvInputService : TvInputService() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) {
+                cancelStartupWatchdog()
                 notifyVideoAvailable()
             }
         }
