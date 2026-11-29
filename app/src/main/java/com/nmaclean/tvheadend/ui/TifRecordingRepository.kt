@@ -121,4 +121,20 @@ object TifRecordingRepository {
             false
         }
     }
+
+    fun getResumePosition(context: Context, dvrId: Long): Long {
+        if (dvrId <= 0L) return 0L
+        return context.getSharedPreferences("dvr_resume_prefs", Context.MODE_PRIVATE)
+            .getLong("resume_$dvrId", 0L)
+    }
+
+    fun saveResumePosition(context: Context, dvrId: Long, positionMs: Long, durationMs: Long = 0L) {
+        if (dvrId <= 0L) return
+        val prefs = context.getSharedPreferences("dvr_resume_prefs", Context.MODE_PRIVATE)
+        if (durationMs > 0L && positionMs >= durationMs - 10_000L) {
+            prefs.edit().remove("resume_$dvrId").apply()
+        } else {
+            prefs.edit().putLong("resume_$dvrId", positionMs.coerceAtLeast(0L)).apply()
+        }
+    }
 }

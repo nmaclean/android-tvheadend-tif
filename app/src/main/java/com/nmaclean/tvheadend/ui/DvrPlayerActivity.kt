@@ -54,7 +54,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.nmaclean.tvheadend.model.TvhSettings
 import com.nmaclean.tvheadend.player.HtspDvrDataSource
-import com.nmaclean.tvheadend.sync.DvrRepository
 import com.nmaclean.tvheadend.ui.components.TvhActionModal
 import com.nmaclean.tvheadend.ui.components.TvhModalAction
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
@@ -106,7 +105,7 @@ class DvrPlayerActivity : ComponentActivity() {
         channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: ""
         val passedResume = intent.getLongExtra(EXTRA_RESUME_MS, 0L)
         val autoResume = intent.getBooleanExtra(EXTRA_AUTO_RESUME, false)
-        val savedResume = if (autoResume) passedResume else maxOf(passedResume, DvrRepository.getResumePosition(this, dvrId))
+        val savedResume = if (autoResume) passedResume else maxOf(passedResume, TifRecordingRepository.getResumePosition(this, dvrId))
 
         val renderersFactory = androidx.media3.exoplayer.DefaultRenderersFactory(this)
             .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -277,7 +276,7 @@ class DvrPlayerActivity : ComponentActivity() {
 
     private fun persistResumePosition() {
         val p = player ?: return
-        DvrRepository.saveResumePosition(
+        TifRecordingRepository.saveResumePosition(
             this,
             dvrId,
             p.currentPosition.coerceAtLeast(0L),
