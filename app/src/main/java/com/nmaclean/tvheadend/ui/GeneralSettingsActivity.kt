@@ -63,7 +63,9 @@ class GeneralSettingsActivity : FragmentActivity() {
         settings = TvhSettings(this)
 
         setContent {
-            TvTheme {
+            val activePalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
+            androidx.compose.runtime.key(activePalette.id) {
+            TvTheme(palette = activePalette) {
                 val tick = refreshTick.intValue
                 val syncing = isSyncing.value
                 GeneralSettingsScreen(
@@ -94,6 +96,7 @@ class GeneralSettingsActivity : FragmentActivity() {
                         }
                     }
                 )
+            }
             }
         }
     }
