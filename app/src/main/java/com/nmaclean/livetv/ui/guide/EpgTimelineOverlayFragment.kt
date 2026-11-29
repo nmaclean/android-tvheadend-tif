@@ -30,7 +30,6 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.R
-import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhSettings
 import com.nmaclean.livetv.sync.EpgRepository
@@ -326,7 +325,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
         CoroutineScope(Dispatchers.IO).launch {
             val resolver = ctx.contentResolver
             val loadedChannels = run {
-                val tifInputId = TvContract.buildInputId(ComponentName(ctx, TvheadendInputService::class.java))
+                val tifInputId = ""
                 val queryChannels = mutableListOf<TvhChannel>()
 
                 try {
