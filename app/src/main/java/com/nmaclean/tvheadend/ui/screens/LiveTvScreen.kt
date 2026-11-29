@@ -79,6 +79,15 @@ fun LiveTvScreen(
                     )
                 }
             }
+            channels.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "No inputs configured. Open Settings to configure TVHeadend or IPTV.",
+                        color = MidnightCyanTokens.TextSecondary,
+                        fontSize = 16.sp
+                    )
+                }
+            }
             filteredChannels.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
