@@ -3,7 +3,6 @@ package com.nmaclean.tvheadend.ui
 import android.content.Context
 import android.media.tv.TvContract
 import android.util.Log
-import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhRecording
 import com.nmaclean.tvheadend.model.TvhSeriesRule
@@ -165,26 +164,31 @@ object TifUiRepository {
         }
     }
 
+    @Volatile
+    private var cachedChannels: List<TvhChannel> = emptyList()
+
+    fun getCachedChannels(): List<TvhChannel> = cachedChannels
+
     fun loadChannelsSync(context: Context): List<TvhChannel> {
         val fromProvider = queryChannelsFromTvProvider(context)
         if (fromProvider.isNotEmpty()) return fromProvider
         if (!isTvheadendTifEnabled(context)) return emptyList()
-        return ChannelRegistry.getAllChannels()
+        return cachedChannels
     }
 
     suspend fun loadChannels(context: Context): List<TvhChannel> = withContext(Dispatchers.IO) {
         val fromTvProvider = queryChannelsFromTvProvider(context)
         if (fromTvProvider.isNotEmpty()) {
-            ChannelRegistry.updateChannels(fromTvProvider)
+            cachedChannels = fromTvProvider
             return@withContext fromTvProvider
         }
         if (!isTvheadendTifEnabled(context)) {
             invalidateCaches()
-            ChannelRegistry.updateChannels(emptyList())
+            cachedChannels = emptyList()
             return@withContext emptyList()
         }
 
-        val cached = ChannelRegistry.getAllChannels()
+        val cached = cachedChannels
         if (cached.isNotEmpty()) return@withContext cached
         emptyList()
     }
