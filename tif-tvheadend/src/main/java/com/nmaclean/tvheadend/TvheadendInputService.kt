@@ -684,6 +684,7 @@ class TvheadendInputService : TvInputService() {
 
             if (playbackState == Player.STATE_BUFFERING) {
                 if (hasReachedReadyState) {
+                    notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
                     cancelBufferingWatchdog()
                     val r = Runnable {
                         val uri = currentUri
