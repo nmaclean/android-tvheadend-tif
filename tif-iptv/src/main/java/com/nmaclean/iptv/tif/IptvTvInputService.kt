@@ -169,10 +169,55 @@ class IptvTvInputService : TvInputService() {
             surface = null
         }
 
+        private var hasReachedReadyState = false
+        private var bufferingWatchdogRunnable: Runnable? = null
+
+        private fun cancelBufferingWatchdog() {
+            bufferingWatchdogRunnable?.let { watchdogHandler.removeCallbacks(it) }
+            bufferingWatchdogRunnable = null
+        }
+
+        private fun recoverIptvStream(reason: String) {
+            val url = currentStreamUrl ?: return
+            if (recoveryAttempts >= 3) {
+                Log.w(TAG, "IPTV $reason; max recovery attempts reached")
+                return
+            }
+            recoveryAttempts++
+            Log.w(TAG, "IPTV $reason; re-preparing stream (attempt $recoveryAttempts): $url")
+            player?.let { p ->
+                p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
+                p.prepare()
+                p.playWhenReady = true
+            }
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY) {
-                cancelStartupWatchdog()
-                notifyVideoAvailable()
+            when (playbackState) {
+                Player.STATE_READY -> {
+                    hasReachedReadyState = true
+                    recoveryAttempts = 0
+                    cancelBufferingWatchdog()
+                    cancelStartupWatchdog()
+                    notifyVideoAvailable()
+                }
+                Player.STATE_BUFFERING -> {
+                    if (hasReachedReadyState) {
+                        cancelBufferingWatchdog()
+                        val r = Runnable {
+                            if (player?.playbackState == Player.STATE_BUFFERING) {
+                                recoverIptvStream("mid-stream STATE_BUFFERING >5s")
+                            }
+                        }
+                        bufferingWatchdogRunnable = r
+                        watchdogHandler.postDelayed(r, 5_000L)
+                    }
+                }
+                Player.STATE_ENDED -> {
+                    cancelBufferingWatchdog()
+                    recoverIptvStream("unexpected STATE_ENDED")
+                }
+                else -> cancelBufferingWatchdog()
             }
         }
 
