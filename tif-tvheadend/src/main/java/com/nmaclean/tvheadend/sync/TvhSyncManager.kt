@@ -484,7 +484,7 @@ object TvhSyncManager {
                 logoCount = logoResults.count { it }
             }
 
-            com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
+            // Caches in TvhUiRepository are invalidated automatically via ContentObserver
             try {
                 context.contentResolver.notifyChange(TvContract.Channels.CONTENT_URI, null)
                 context.contentResolver.notifyChange(TvContract.Programs.CONTENT_URI, null)
