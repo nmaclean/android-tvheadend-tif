@@ -33,7 +33,6 @@ import com.nmaclean.tvheadend.R
 import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.htsp.HtspClient
-import com.nmaclean.tvheadend.htsp.HtspConnectionPool
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhSettings
 import com.nmaclean.tvheadend.sync.EpgRepository
@@ -166,7 +165,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_epg_timeline_overlay, container, false)
 
-        HtspConnectionPool.preconnectAsync(requireContext())
+        // Preconnect handled by TIF service on tune
 
         txtMainTitle = view.findViewById(R.id.txt_guide_main_title)
         txtDateClock = view.findViewById(R.id.txt_guide_date_clock)
