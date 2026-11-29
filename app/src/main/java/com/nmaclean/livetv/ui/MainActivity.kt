@@ -176,13 +176,17 @@ class MainActivity : ComponentActivity() {
             if (selectedDestination == TvNavDestination.GUIDE && channels.isNotEmpty()) {
                 val now = System.currentTimeMillis()
                 windowStartMs = now - 30 * 60_000L
-                guidePrograms = TifUiRepository.loadGuideWindow(
-                    this@MainActivity,
-                    channels,
-                    windowStartMs,
-                    windowStartMs + 12 * 60 * 60_000L,
-                    forceRefresh = true
-                )
+                val startMs = windowStartMs
+                val targetChannels = channels
+                lifecycleScope.launch {
+                    guidePrograms = TifUiRepository.loadGuideWindow(
+                        this@MainActivity,
+                        targetChannels,
+                        startMs,
+                        startMs + 12 * 60 * 60_000L,
+                        forceRefresh = true
+                    )
+                }
             }
         }
 
