@@ -360,8 +360,11 @@ object TifUiRepository {
 
         val mapped = mutableMapOf<Long, List<EpgRepository.ProgramInfo>>()
         for ((dbId, list) in rawByDbId) {
-            val htspId = dbToHtsp[dbId] ?: dbId
-            mapped[htspId] = list
+            mapped[dbId] = list
+            val htspId = dbToHtsp[dbId]
+            if (htspId != null && htspId != dbId) {
+                mapped[htspId] = list
+            }
         }
         if (mapped.isNotEmpty()) {
             cachedGuidePrograms = mapped
