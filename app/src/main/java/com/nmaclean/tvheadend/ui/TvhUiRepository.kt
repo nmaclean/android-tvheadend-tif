@@ -218,7 +218,28 @@ object TvhUiRepository {
         }
     }
 
+    private var channelObserverRegistered = false
+
+    private fun ensureChannelObserverRegistered(context: Context) {
+        if (channelObserverRegistered) return
+        synchronized(this) {
+            if (channelObserverRegistered) return
+            val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    invalidateCaches()
+                }
+            }
+            context.applicationContext.contentResolver.registerContentObserver(
+                TvContract.Channels.CONTENT_URI,
+                true,
+                observer
+            )
+            channelObserverRegistered = true
+        }
+    }
+
     private fun queryChannelsFromTvProvider(context: Context): List<TvhChannel> {
+        ensureChannelObserverRegistered(context)
         val result = mutableListOf<TvhChannel>()
         try {
             val projection = arrayOf(
