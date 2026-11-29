@@ -23,7 +23,7 @@ import com.nmaclean.tvheadend.model.TvhConstants
 import com.nmaclean.tvheadend.model.TvhTifSettings
 import com.nmaclean.tvheadend.sync.TvhSyncManager
 import com.nmaclean.tvheadend.sync.TvhSyncWorker
-import com.nmaclean.tvheadend.ui.MainActivity
+import com.nmaclean.tvheadend.tvh.R
 import kotlin.concurrent.thread
 
 class TvhWelcomeFragment : GuidedStepSupportFragment() {
@@ -41,7 +41,10 @@ class TvhWelcomeFragment : GuidedStepSupportFragment() {
         } else {
             "\n\nNo server configured yet."
         }
-        val description = "Connect your Android TV to your Tvheadend server to stream live TV channels, program guides (EPG), and channel logos.$serverSummary\n\nVersion: v${BuildConfig.VERSION_NAME} • Build: ${BuildConfig.BUILD_TIME}"
+        val versionName = try {
+            requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName ?: ""
+        } catch (_: Exception) { "" }
+        val description = "Connect your Android TV to your Tvheadend server to stream live TV channels, program guides (EPG), and channel logos.$serverSummary\n\nVersion: v$versionName"
         val breadcrumb = "TV Input Setup"
         return GuidanceStylist.Guidance(title, description, breadcrumb, null)
     }
@@ -81,7 +84,7 @@ internal object TvhSetupActions {
         prefs.edit().putBoolean("tvheadend_tif_enabled", enabled).apply()
         TvhTifSettings(appContext).isTifEnabled = enabled
         if (!enabled) {
-            com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
+            // Caches invalidated via ContentObserver
             com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
         }
         val hasHost = TvhTifSettings(appContext).host.isNotBlank()
@@ -101,7 +104,7 @@ internal object TvhSetupActions {
 
     fun disableAndRefresh(appContext: android.content.Context, onComplete: (() -> Unit)? = null) {
         TvhTifSettings(appContext).isTifEnabled = false
-        com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
+        // Caches invalidated via ContentObserver
         com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
         thread(name = "tvh-disable-purge") {
             try {
@@ -388,7 +391,7 @@ class TvhCredentialsFragment : GuidedStepSupportFragment() {
 
             val settings = TvhTifSettings(requireContext())
             settings.isTifEnabled = true
-            com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
+            // Caches invalidated via ContentObserver
             settings.host = values.host
             settings.htspPort = values.htspPort
             settings.httpPort = values.httpPort
@@ -646,13 +649,13 @@ class TvhSetupResultFragment : GuidedStepSupportFragment() {
 
     override fun onGuidedActionClicked(action: GuidedAction) {
         if (action.id == ID_FINISH) {
-            val syncIntent = Intent(requireContext(), SyncService::class.java)
-            requireContext().startService(syncIntent)
             TvhSyncWorker.schedulePeriodicSync(requireContext())
 
             requireActivity().setResult(Activity.RESULT_OK)
             if (requireActivity().callingActivity == null) {
-                startActivity(Intent(requireContext(), MainActivity::class.java))
+                requireContext().packageManager.getLaunchIntentForPackage(requireContext().packageName)?.let {
+                startActivity(it)
+            }
             }
             requireActivity().finish()
         } else if (action.id == ID_BACK) {

@@ -2,8 +2,8 @@ package com.nmaclean.tvheadend.ui.settings
 
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
+import com.nmaclean.tvheadend.tvh.R
 import androidx.leanback.app.GuidedStepSupportFragment
-import com.nmaclean.tvheadend.R
 import com.nmaclean.tvheadend.iptv.ui.IptvWelcomeFragment
 
 class M3uCurationActivity : FragmentActivity() {
