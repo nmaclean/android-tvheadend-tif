@@ -64,6 +64,7 @@ fun TvhNavigationRail(
     selectedDestination: TvhNavDestination,
     onSelectDestination: (TvhNavDestination) -> Unit,
     hasChannels: Boolean = true,
+    hasRecordableInputs: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     var railHasFocus by remember { mutableStateOf(false) }
@@ -88,12 +89,12 @@ fun TvhNavigationRail(
             modifier = Modifier.fillMaxWidth()
         ) {
             val topDestinations = if (hasChannels) {
-                listOf(
-                    TvhNavDestination.SEARCH,
-                    TvhNavDestination.LIVE_TV,
-                    TvhNavDestination.GUIDE,
-                    TvhNavDestination.RECORDINGS
-                )
+                buildList {
+                    add(TvhNavDestination.SEARCH)
+                    add(TvhNavDestination.LIVE_TV)
+                    add(TvhNavDestination.GUIDE)
+                    if (hasRecordableInputs) add(TvhNavDestination.RECORDINGS)
+                }
             } else {
                 emptyList()
             }

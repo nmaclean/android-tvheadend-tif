@@ -196,9 +196,13 @@ class MainActivity : ComponentActivity() {
                 .fillMaxSize()
                 .background(MidnightCyanTokens.BackgroundBrush)
         ) {
+            val hasRecordableInputs = remember(channels) {
+                channels.any { TifUiRepository.canRecordInput(this@MainActivity, it.inputId) }
+            }
             TvhNavigationRail(
                 selectedDestination = selectedDestination,
                 hasChannels = channels.isNotEmpty(),
+                hasRecordableInputs = hasRecordableInputs,
                 onSelectDestination = { dest ->
                     if (dest == TvhNavDestination.SETTINGS) {
                         onOpenSettings()
