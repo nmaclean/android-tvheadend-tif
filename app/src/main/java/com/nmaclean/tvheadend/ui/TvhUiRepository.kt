@@ -167,26 +167,22 @@ object TvhUiRepository {
     }
 
     fun loadChannelsSync(context: Context): List<TvhChannel> {
-        if (!isTvheadendTifEnabled(context)) {
-            invalidateCaches()
-            ChannelRegistry.updateChannels(emptyList())
-            return emptyList()
-        }
         val fromProvider = queryChannelsFromTvProvider(context)
         if (fromProvider.isNotEmpty()) return fromProvider
+        if (!isTvheadendTifEnabled(context)) return emptyList()
         return ChannelRegistry.getAllChannels()
     }
 
     suspend fun loadChannels(context: Context): List<TvhChannel> = withContext(Dispatchers.IO) {
-        if (!isTvheadendTifEnabled(context)) {
-            invalidateCaches()
-            ChannelRegistry.updateChannels(emptyList())
-            return@withContext emptyList()
-        }
         val fromTvProvider = queryChannelsFromTvProvider(context)
         if (fromTvProvider.isNotEmpty()) {
             ChannelRegistry.updateChannels(fromTvProvider)
             return@withContext fromTvProvider
+        }
+        if (!isTvheadendTifEnabled(context)) {
+            invalidateCaches()
+            ChannelRegistry.updateChannels(emptyList())
+            return@withContext emptyList()
         }
 
         val cached = ChannelRegistry.getAllChannels()
@@ -253,6 +249,9 @@ object TvhUiRepository {
                     } else ""
                     val streamKey = providerId.ifEmpty { rowId.toString() }
                     val inputId = if (inputCol >= 0) cursor.getString(inputCol) ?: "" else ""
+                    if (!isTvheadendTifEnabled(context) && inputId.contains("TvheadendInputService")) {
+                        continue
+                    }
                     val logoUri = TvContract.buildChannelLogoUri(rowId).toString()
                     result.add(
                         TvhChannel(
