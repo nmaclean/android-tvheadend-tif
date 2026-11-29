@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            DvrRepository.refresh(this@MainActivity, force = true)
+            TifRecordingRepository.refresh(this@MainActivity)
         }
     }
 
@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
         var channels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
         var currentEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
         var guidePrograms by remember { mutableStateOf<Map<Long, List<EpgRepository.ProgramInfo>>>(emptyMap()) }
-        val recordings by DvrRepository.recordings.collectAsState()
+        val recordings by TifRecordingRepository.recordings.collectAsState()
         val seriesRules by DvrRepository.seriesRules.collectAsState()
         val scheduledEventIds by DvrRepository.scheduledEventIds.collectAsState()
         val seriesTitles by DvrRepository.seriesTitles.collectAsState()
@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(selectedDestination) {
             if (selectedDestination == TvhNavDestination.RECORDINGS || selectedDestination == TvhNavDestination.GUIDE) {
-                DvrRepository.refresh(this@MainActivity)
+                TifRecordingRepository.refresh(this@MainActivity)
             }
         }
 
@@ -260,7 +260,7 @@ class MainActivity : ComponentActivity() {
                         seriesRules = seriesRules,
                         isLoading = isLoadingDvr,
                         errorMessage = dvrError,
-                        onRetry = { scope.launch { DvrRepository.refresh(this@MainActivity, force = true) } },
+                        onRetry = { scope.launch { TifRecordingRepository.refresh(this@MainActivity) } },
                         onPlayRecording = { rec ->
                             selectedRecordingModal = rec
                         },
@@ -391,7 +391,7 @@ class MainActivity : ComponentActivity() {
                                 onClick = {
                                     selectedRecordingModal = null
                                     scope.launch {
-                                        val ok = DvrRepository.deleteRecording(this@MainActivity, recModal.id)
+                                        val ok = TifRecordingRepository.deleteRecording(this@MainActivity, recModal.id)
                                         if (!ok) {
                                             Toast.makeText(this@MainActivity, "Failed to delete recording", Toast.LENGTH_SHORT).show()
                                         }
@@ -573,7 +573,7 @@ class MainActivity : ComponentActivity() {
             }
             .setNegativeButton("Delete") { _, _ ->
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    val ok = DvrRepository.deleteRecording(this@MainActivity, rec.id)
+                    val ok = TifRecordingRepository.deleteRecording(this@MainActivity, rec.id)
                     Toast.makeText(
                         this@MainActivity,
                         if (ok) "Deleted '${rec.title}'" else "Failed to delete recording",
