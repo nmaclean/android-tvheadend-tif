@@ -16,6 +16,7 @@ data class AllowlistChannel(
     val group: String,
     val logoUrl: String? = null,
     val tvgId: String? = null,
+    val channelNumber: String? = null,
     val streamUrl: String,
     val headers: Map<String, String> = emptyMap()
 )
@@ -28,6 +29,7 @@ data class M3uCandidateChannel(
     val group: String,
     val logoUrl: String? = null,
     val tvgId: String? = null,
+    val channelNumber: String? = null,
     val streamUrl: String,
     val headers: Map<String, String> = emptyMap()
 )

@@ -18,6 +18,7 @@ object StreamingM3uParser {
         var line: String?
 
         var currentTvgId: String? = null
+        var currentChannelNumber: String? = null
         var currentTvgLogo: String? = null
         var currentGroupTitle: String? = null
         var currentName: String? = null
@@ -39,6 +40,7 @@ object StreamingM3uParser {
             } else if (trimmed.startsWith("#EXTINF:")) {
                 hasExtInf = true
                 currentTvgId = extractAttribute(trimmed, "tvg-id")
+                currentChannelNumber = extractAttribute(trimmed, "tvg-chno") ?: extractAttribute(trimmed, "channel-number")
                 currentTvgLogo = extractAttribute(trimmed, "tvg-logo")
                 currentGroupTitle = extractAttribute(trimmed, "group-title") ?: "Uncategorized"
 
@@ -107,6 +109,7 @@ object StreamingM3uParser {
                             group = group,
                             logoUrl = currentTvgLogo,
                             tvgId = currentTvgId,
+                            channelNumber = currentChannelNumber,
                             streamUrl = trimmed,
                             headers = currentHeaders.toMap()
                         )
@@ -116,6 +119,7 @@ object StreamingM3uParser {
                 }
                 // Reset state for next entry
                 currentTvgId = null
+                currentChannelNumber = null
                 currentTvgLogo = null
                 currentGroupTitle = null
                 currentName = null

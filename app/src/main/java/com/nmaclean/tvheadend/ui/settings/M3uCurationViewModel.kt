@@ -114,6 +114,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                         group = c.group,
                         logoUrl = c.logoUrl,
                         tvgId = c.tvgId,
+                        channelNumber = c.channelNumber,
                         streamUrl = c.streamUrl,
                         headers = c.headers
                     )
