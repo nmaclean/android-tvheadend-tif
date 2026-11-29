@@ -270,6 +270,9 @@ object TifUiRepository {
             Log.w(TAG, "Failed querying TvContract.Channels: ${e.message}")
         }
         Log.i(TAG, "queryChannelsFromTvProvider: ${result.size} channels, inputs=${result.groupBy { it.inputId }.mapValues { it.value.size }}")
+        result.take(3).forEachIndexed { i, ch ->
+            Log.i(TAG, "TEMP_DEBUG: tvProvider ch[$i] id=${ch.id} num=${ch.number} name=${ch.name} input=${ch.inputId}")
+        }
         return result.sortedWith(compareBy({ it.number }, { it.name }))
     }
 
