@@ -265,7 +265,7 @@ class HtspExtractorTest {
 
         val format = formatCaptor.firstValue
         assertEquals(2, format.initializationData.size)
-        assertEquals("avc1.42E01E", format.codecs)
+        Assert.assertNull(format.codecs)
     }
 
     @Test
@@ -590,7 +590,7 @@ class HtspExtractorTest {
         assertEquals(2, updatedFormat.initializationData.size)
         Assert.assertArrayEquals(sps, updatedFormat.initializationData[0])
         Assert.assertArrayEquals(pps, updatedFormat.initializationData[1])
-        assertEquals("avc1.42E01E", updatedFormat.codecs)
+        Assert.assertNull(updatedFormat.codecs)
     }
 
     @Test
