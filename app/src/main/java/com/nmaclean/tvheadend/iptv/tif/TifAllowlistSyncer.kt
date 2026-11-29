@@ -171,6 +171,7 @@ class TifAllowlistSyncer(
         }
 
         logI("IPTV allowlist sync completed: ${allowlistChannels.size} channels processed.")
+        com.nmaclean.tvheadend.ui.TvhUiRepository.invalidateCaches()
         return allowlistChannels.size
     }
 }
