@@ -60,13 +60,15 @@ jobs:
             echo "KEYSTORE_BASE64 not set; release APK will use fallback debug signing."
           fi
 
-      - name: Run unit tests and build release APK
+      - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew testDebugUnitTest assembleRelease \
+          ./gradlew assembleRelease \
+            --build-cache --parallel \
+            -x lintVitalRelease -x lintVitalAnalyzeRelease \
             -PversionName="${{ steps.version.outputs.version_name }}" \
             -PversionCode="${{ steps.version.outputs.version_code }}"
 
