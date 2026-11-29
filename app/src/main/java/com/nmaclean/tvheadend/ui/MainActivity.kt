@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(channelRefreshTick) {
             isLoadingChannels = true
-            val loadedChannels = TvhUiRepository.loadChannels(this@MainActivity)
+            val loadedChannels = TifUiRepository.loadChannels(this@MainActivity)
             channels = loadedChannels
             isLoadingChannels = false
             // Single batch 12-hour EPG query powers both Live TV cards and the Guide timeline
@@ -156,14 +156,14 @@ class MainActivity : ComponentActivity() {
                 val now = System.currentTimeMillis()
                 val startMs = now - 30 * 60_000L
                 windowStartMs = startMs
-                val loadedGuide = TvhUiRepository.loadGuideWindow(
+                val loadedGuide = TifUiRepository.loadGuideWindow(
                     this@MainActivity,
                     loadedChannels,
                     startMs,
                     startMs + 12 * 60 * 60_000L
                 )
                 guidePrograms = loadedGuide
-                currentEpg = TvhUiRepository.deriveCurrentEpgFromWindow(loadedChannels, loadedGuide, now)
+                currentEpg = TifUiRepository.deriveCurrentEpgFromWindow(loadedChannels, loadedGuide, now)
             }
         }
 
@@ -181,7 +181,7 @@ class MainActivity : ComponentActivity() {
             if (selectedDestination == TvhNavDestination.GUIDE && channels.isNotEmpty()) {
                 val now = System.currentTimeMillis()
                 windowStartMs = now - 30 * 60_000L
-                guidePrograms = TvhUiRepository.loadGuideWindow(
+                guidePrograms = TifUiRepository.loadGuideWindow(
                     this@MainActivity,
                     channels,
                     windowStartMs,
@@ -426,7 +426,7 @@ class MainActivity : ComponentActivity() {
                     TvhActionModal(
                         title = "Cancel Scheduled Recording?",
                         subtitle = "${cancelModal.title} • ${cancelModal.channelName}",
-                        body = TvhUiRepository.formatTimeRange(cancelModal.startTimeMs, cancelModal.stopTimeMs),
+                        body = TifUiRepository.formatTimeRange(cancelModal.startTimeMs, cancelModal.stopTimeMs),
                         badgeText = "SCHEDULED TIMER",
                         imageUrl = cancelModal.imageUrl.ifBlank { cancelModal.channelIcon },
                         fallbackLabel = cancelModal.channelName,
@@ -528,7 +528,7 @@ class MainActivity : ComponentActivity() {
     ) {
         AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert)
             .setTitle(program.title)
-            .setMessage("${channel.name} • ${TvhUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
+            .setMessage("${channel.name} • ${TifUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
             .setPositiveButton("Record Once") { _, _ ->
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                     TifRecordingRepository.startRecording(this@MainActivity, channel.inputId, channel.id)

@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
 /**
  * UI data repository and pure layout/filtering helpers for the Compose TV launcher screens.
  */
-object TvhUiRepository {
-    private const val TAG = "TvhUiRepository"
+object TifUiRepository {
+    private const val TAG = "TifUiRepository"
     private const val EPG_CACHE_TTL_MS = 120_000L
 
     @Volatile

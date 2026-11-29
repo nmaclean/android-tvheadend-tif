@@ -41,7 +41,7 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.sync.EpgRepository
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
 import com.nmaclean.tvheadend.ui.theme.TvhPillButton
 import kotlinx.coroutines.delay
@@ -73,7 +73,7 @@ fun ProgramDetailsModal(
     }
 
     val genre = remember(program.eventId, channel.id) {
-        TvhUiRepository.classifyEpgGenre(program.title, program.summary, channel.name)
+        TifUiRepository.classifyEpgGenre(program.title, program.summary, channel.name)
     }
 
     Box(
@@ -142,7 +142,7 @@ fun ProgramDetailsModal(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
-                        if (genre != TvhUiRepository.EpgGenre.GENERAL) {
+                        if (genre != TifUiRepository.EpgGenre.GENERAL) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(4.dp))
@@ -193,7 +193,7 @@ fun ProgramDetailsModal(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = TvhUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs),
+                        text = TifUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs),
                         color = MidnightCyanTokens.CyanAccent,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium

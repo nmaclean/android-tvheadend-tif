@@ -94,7 +94,7 @@ class ScanningInputsActivity : FragmentActivity() {
     }
 
     private fun loadInputs() {
-        inputItemsState.value = TvhUiRepository.loadTvInputs(this).map {
+        inputItemsState.value = TifUiRepository.loadTvInputs(this).map {
             InputItem(it.inputInfo, it.label, it.channelCount)
         }
     }

@@ -769,7 +769,7 @@ class TvPlayerActivity : FragmentActivity() {
                 } else null
                 val currentSnapshot = channelList.toList().ifEmpty { listSnapshot }
                 val adjacent = currentSnapshot
-                val adjacentMap = TvhUiRepository.loadCurrentEpgMap(this@TvPlayerActivity, adjacent)
+                val adjacentMap = TifUiRepository.loadCurrentEpgMap(this@TvPlayerActivity, adjacent)
                 withContext(Dispatchers.Main) {
                     osdCurrentEpgState.value = currentEpg
                     osdAdjacentChannelsState.value = adjacent
@@ -1082,7 +1082,7 @@ class TvPlayerActivity : FragmentActivity() {
     private fun promptScheduleFromGuide(channel: TvhChannel, program: EpgRepository.ProgramInfo) {
         AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert)
             .setTitle(program.title)
-            .setMessage("${channel.name} • ${TvhUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
+            .setMessage("${channel.name} • ${TifUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
             .setPositiveButton("Record Once") { _, _ ->
                 CoroutineScope(Dispatchers.Main).launch {
                     TifRecordingRepository.startRecording(this@TvPlayerActivity, channel.inputId, channel.id)
@@ -1123,9 +1123,9 @@ class TvPlayerActivity : FragmentActivity() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val channels = TvhUiRepository.loadChannels(this@TvPlayerActivity)
-                val currentMap = TvhUiRepository.loadCurrentEpgMap(this@TvPlayerActivity, channels)
-                val windowMap = TvhUiRepository.loadGuideWindow(
+                val channels = TifUiRepository.loadChannels(this@TvPlayerActivity)
+                val currentMap = TifUiRepository.loadCurrentEpgMap(this@TvPlayerActivity, channels)
+                val windowMap = TifUiRepository.loadGuideWindow(
                     this@TvPlayerActivity,
                     channels,
                     startMs,

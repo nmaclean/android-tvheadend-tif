@@ -328,7 +328,7 @@ class InputManagerFragment : VerticalGridSupportFragment() {
     }
 
     private fun loadInputs() {
-        val deduplicatedItems = TvhUiRepository.loadTvInputs(requireContext()).map {
+        val deduplicatedItems = TifUiRepository.loadTvInputs(requireContext()).map {
             TifInputItem(it.inputInfo, it.channelCount)
         }
 

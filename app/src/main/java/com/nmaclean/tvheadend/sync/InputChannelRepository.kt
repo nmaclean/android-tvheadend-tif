@@ -3,7 +3,7 @@ package com.nmaclean.tvheadend.sync
 import android.content.Context
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.model.TvhChannel
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 
 interface InputChannelRepository {
     fun loadChannels(context: Context): List<TvhChannel>
@@ -17,6 +17,6 @@ class TvheadendChannelRepository : InputChannelRepository {
 
 class CombinedChannelRepository : InputChannelRepository {
     override fun loadChannels(context: Context): List<TvhChannel> {
-        return TvhUiRepository.loadChannelsSync(context)
+        return TifUiRepository.loadChannelsSync(context)
     }
 }

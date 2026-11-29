@@ -18,7 +18,7 @@ import com.nmaclean.tvheadend.iptv.scan.SourceScanManager
 import com.nmaclean.tvheadend.iptv.server.LanCurationServer
 import com.nmaclean.tvheadend.iptv.server.LanNetworkUtils
 import com.nmaclean.tvheadend.iptv.storage.AllowlistRepository
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -163,7 +163,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                                 }
                             }
                             is ScanState.Completed -> {
-                                TvhUiRepository.invalidateCaches()
+                                TifUiRepository.invalidateCaches()
                                 com.nmaclean.tvheadend.iptv.epg.IptvEpgSyncWorker.schedulePeriodicSync(app)
                                 _uiState.update {
                                     it.copy(
@@ -213,7 +213,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                     val summary = handler.scan(app) { step, pct ->
                         _uiState.update { it.copy(isSyncing = true, syncStatusMessage = "[$pct%] $step") }
                     }
-                    TvhUiRepository.invalidateCaches()
+                    TifUiRepository.invalidateCaches()
                     _uiState.update {
                         it.copy(
                             isSyncing = false,
@@ -237,7 +237,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
 
     fun setIptvTifEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(iptvTifKey, enabled).apply()
-        TvhUiRepository.invalidateCaches()
+        TifUiRepository.invalidateCaches()
         _uiState.update {
             it.copy(
                 isIptvTifEnabled = enabled,
@@ -260,7 +260,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                     val scanManager = SourceScanManager(app)
                     scanManager.clearTvInputData(com.nmaclean.tvheadend.iptv.scan.ClearTarget.IPTV)
                 }
-                TvhUiRepository.invalidateCaches()
+                TifUiRepository.invalidateCaches()
                 _uiState.update {
                     it.copy(
                         isSyncing = false,
@@ -303,7 +303,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                         app.contentResolver.notifyChange(TvContract.Programs.CONTENT_URI, null)
                     } catch (_: Exception) {}
                 }
-                TvhUiRepository.invalidateCaches()
+                TifUiRepository.invalidateCaches()
                 _uiState.update {
                     it.copy(
                         isSyncing = false,
@@ -329,7 +329,7 @@ class M3uCurationViewModel(application: Application) : AndroidViewModel(applicat
                 val app = getApplication<Application>()
                 val scanManager = SourceScanManager(app)
                 val result = scanManager.clearTvInputData(com.nmaclean.tvheadend.iptv.scan.ClearTarget.IPTV)
-                TvhUiRepository.invalidateCaches()
+                TifUiRepository.invalidateCaches()
                 _uiState.update {
                     it.copy(
                         isSyncing = false,

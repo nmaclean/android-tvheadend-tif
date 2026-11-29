@@ -67,7 +67,7 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.sync.EpgRepository
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
 import com.nmaclean.tvheadend.ui.theme.TvTopBarWithClock
 import com.nmaclean.tvheadend.ui.theme.TvhPillButton
@@ -103,12 +103,12 @@ fun GuideScreen(
     gridFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
-    val categories = TvhUiRepository.CHANNEL_CATEGORIES
+    val categories = TifUiRepository.CHANNEL_CATEGORIES
     var selectedCategoryIdx by remember { mutableIntStateOf(0) }
     val selectedCategory = categories[selectedCategoryIdx]
 
     val filteredChannels = remember(channels, selectedCategory, currentEpg) {
-        TvhUiRepository.filterChannelsByCategory(channels, selectedCategory, currentEpg)
+        TifUiRepository.filterChannelsByCategory(channels, selectedCategory, currentEpg)
     }
 
     val alignedStartMs = remember(windowStartMs) {
@@ -281,7 +281,7 @@ fun GuideScreen(
                 }
                 val items = raw
                     .filter { it.endTimeMs > alignedStartMs && it.startTimeMs < windowEndMs }
-                    .map { prog -> prog to TvhUiRepository.classifyEpgGenre(prog.title, prog.summary, ch.name) }
+                    .map { prog -> prog to TifUiRepository.classifyEpgGenre(prog.title, prog.summary, ch.name) }
                 ch.id to items
             }
         }
@@ -452,7 +452,7 @@ fun GuideScreen(
                                         GuideProgramCell(
                                             title = "${channel.name} — Live Broadcast",
                                             timeRange = "Live TV • Continuous Broadcast",
-                                            genre = TvhUiRepository.classifyEpgGenre(channel.name, null, channel.name),
+                                            genre = TifUiRepository.classifyEpgGenre(channel.name, null, channel.name),
                                             isLiveNow = true,
                                             progressFraction = 0f,
                                             widthDp = timelineTotalWidthDp,
@@ -488,7 +488,7 @@ fun GuideScreen(
                                             }
                                             GuideProgramCell(
                                                 title = prog.title,
-                                                timeRange = TvhUiRepository.formatTimeRange(prog.startTimeMs, prog.endTimeMs),
+                                                timeRange = TifUiRepository.formatTimeRange(prog.startTimeMs, prog.endTimeMs),
                                                 genre = genre,
                                                 isLiveNow = isLiveNow,
                                                 progressFraction = progressFraction,
@@ -544,7 +544,7 @@ private fun rememberNowOffsetDp(alignedStartMs: Long, windowEndMs: Long): androi
             delay(30_000L)
         }
     }
-    return TvhUiRepository.computeNowOffsetDp(
+    return TifUiRepository.computeNowOffsetDp(
         nowMs = nowMs.coerceIn(alignedStartMs, windowEndMs),
         windowStartMs = alignedStartMs,
         dpPerMinute = DP_PER_MINUTE
@@ -668,7 +668,7 @@ private fun ChannelIdentityTile(
 private fun GuideProgramCell(
     title: String,
     timeRange: String,
-    genre: TvhUiRepository.EpgGenre = TvhUiRepository.EpgGenre.GENERAL,
+    genre: TifUiRepository.EpgGenre = TifUiRepository.EpgGenre.GENERAL,
     isLiveNow: Boolean = false,
     progressFraction: Float = 0f,
     isRecordingScheduled: Boolean = false,
@@ -694,10 +694,10 @@ private fun GuideProgramCell(
 
     val bgColor = when {
         isFocused -> Color(genre.cardFocusedHex)
-        isLiveNow && genre == TvhUiRepository.EpgGenre.GENERAL -> MidnightCyanTokens.CardBgElevated
+        isLiveNow && genre == TifUiRepository.EpgGenre.GENERAL -> MidnightCyanTokens.CardBgElevated
         else -> Color(genre.cardBgHex)
     }
-    val accentColor = if (genre != TvhUiRepository.EpgGenre.GENERAL) {
+    val accentColor = if (genre != TifUiRepository.EpgGenre.GENERAL) {
         Color(genre.accentHex)
     } else if (isLiveNow) {
         MidnightCyanTokens.CyanAccent
@@ -833,7 +833,7 @@ private fun GuideProgramCell(
                         append(timeRange)
                         if (isFocused && isLiveNow && widthDp >= 180.dp) {
                             append("  •  INFO / Hold OK: Details")
-                        } else if (genre != TvhUiRepository.EpgGenre.GENERAL && widthDp >= 145.dp) {
+                        } else if (genre != TifUiRepository.EpgGenre.GENERAL && widthDp >= 145.dp) {
                             append("  •  ${genre.label}")
                         }
                     }

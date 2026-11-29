@@ -27,7 +27,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.sync.EpgRepository
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 import com.nmaclean.tvheadend.ui.components.TvhMediaCard
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
 import com.nmaclean.tvheadend.ui.theme.TvTopBarWithClock
@@ -44,12 +44,12 @@ fun LiveTvScreen(
     onChannelClick: (TvhChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val categories = TvhUiRepository.CHANNEL_CATEGORIES
+    val categories = TifUiRepository.CHANNEL_CATEGORIES
     var selectedCategoryIdx by remember { mutableIntStateOf(0) }
     val selectedCategory = categories[selectedCategoryIdx]
 
     val filteredChannels = remember(channels, selectedCategory, currentEpg) {
-        TvhUiRepository.filterChannelsByCategory(channels, selectedCategory, currentEpg)
+        TifUiRepository.filterChannelsByCategory(channels, selectedCategory, currentEpg)
     }
 
     Column(
@@ -111,7 +111,7 @@ fun LiveTvScreen(
                         val epg = currentEpg[channel.id]?.currentProgram
                         val showTitle = epg?.title?.takeIf { it.isNotBlank() } ?: channel.name
                         val timeRange = if (epg != null) {
-                            TvhUiRepository.formatTimeRange(epg.startTimeMs, epg.endTimeMs)
+                            TifUiRepository.formatTimeRange(epg.startTimeMs, epg.endTimeMs)
                         } else {
                             "Live Stream"
                         }

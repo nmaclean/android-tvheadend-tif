@@ -38,7 +38,7 @@ import androidx.tv.material3.Text
 import com.nmaclean.tvheadend.model.TvhRecording
 import com.nmaclean.tvheadend.model.TvhRecordingStatus
 import com.nmaclean.tvheadend.model.TvhSeriesRule
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 import com.nmaclean.tvheadend.ui.components.TvhMediaCard
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
 import com.nmaclean.tvheadend.ui.theme.TvTopBarWithClock
@@ -175,7 +175,7 @@ fun RecordingsScreen(
                     ) {
                         items(scheduledItems, key = { it.id }) { rec ->
                             val dateStr = if (rec.startTimeMs > 0L) dateFormat.format(Date(rec.startTimeMs)) else ""
-                            val timeStr = TvhUiRepository.formatTimeRange(rec.startTimeMs, rec.stopTimeMs)
+                            val timeStr = TifUiRepository.formatTimeRange(rec.startTimeMs, rec.stopTimeMs)
                             val isActive = rec.status == TvhRecordingStatus.RECORDING
                             TvhMediaCard(
                                 title = rec.title,

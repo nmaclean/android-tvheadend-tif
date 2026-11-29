@@ -15,10 +15,10 @@ class MainActivityUiStateTest {
             TvhChannel(2L, "uuid2", "Sky Sports Main Event", 401, "http://logo.png", "inputId1")
         )
 
-        val allFiltered = TvhUiRepository.filterChannelsByCategory(channels, "All Channels", emptyMap())
+        val allFiltered = TifUiRepository.filterChannelsByCategory(channels, "All Channels", emptyMap())
         assertEquals(2, allFiltered.size)
 
-        val sportsFiltered = TvhUiRepository.filterChannelsByCategory(channels, "Sport", emptyMap())
+        val sportsFiltered = TifUiRepository.filterChannelsByCategory(channels, "Sport", emptyMap())
         assertEquals(1, sportsFiltered.size)
         assertEquals("Sky Sports Main Event", sportsFiltered[0].name)
     }
@@ -31,7 +31,7 @@ class MainActivityUiStateTest {
         val prog2 = EpgRepository.ProgramInfo(102L, 1L, "Weather", "Forecast", now + 600_000L, now + 1200_000L)
 
         val guideMap = mapOf(1L to listOf(prog1, prog2))
-        val currentEpg = TvhUiRepository.deriveCurrentEpgFromWindow(listOf(channel), guideMap, now)
+        val currentEpg = TifUiRepository.deriveCurrentEpgFromWindow(listOf(channel), guideMap, now)
 
         val chEpg = currentEpg[1L]
         assertNotNull(chEpg)

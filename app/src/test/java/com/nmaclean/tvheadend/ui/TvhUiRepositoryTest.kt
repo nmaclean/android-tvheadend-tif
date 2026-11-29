@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class TvhUiRepositoryTest {
+class TifUiRepositoryTest {
 
     @Test
     fun testComputeWatchedPercent() {
@@ -22,10 +22,10 @@ class TvhUiRepositoryTest {
         val thirtyMinMs = 30 * 60_000L
         val dpPerMin = 4.0f
 
-        assertEquals(120.0f, TvhUiRepository.computeNowOffsetDp(windowStart + thirtyMinMs, windowStart, dpPerMin), 0.01f)
-        assertEquals(0.0f, TvhUiRepository.computeNowOffsetDp(windowStart - 10_000L, windowStart, dpPerMin), 0.01f)
+        assertEquals(120.0f, TifUiRepository.computeNowOffsetDp(windowStart + thirtyMinMs, windowStart, dpPerMin), 0.01f)
+        assertEquals(0.0f, TifUiRepository.computeNowOffsetDp(windowStart - 10_000L, windowStart, dpPerMin), 0.01f)
 
-        val width = TvhUiRepository.computeProgramWidthDp(
+        val width = TifUiRepository.computeProgramWidthDp(
             startMs = windowStart,
             endMs = windowStart + thirtyMinMs,
             windowStartMs = windowStart,
@@ -34,7 +34,7 @@ class TvhUiRepositoryTest {
         )
         assertEquals(120.0f, width, 0.01f)
 
-        val minClamped = TvhUiRepository.computeProgramWidthDp(
+        val minClamped = TifUiRepository.computeProgramWidthDp(
             startMs = windowStart,
             endMs = windowStart + 5 * 60_000L,
             windowStartMs = windowStart,
@@ -60,25 +60,25 @@ class TvhUiRepositoryTest {
             )
         )
 
-        assertEquals(4, TvhUiRepository.filterChannelsByCategory(channels, "All Channels", epg).size)
-        val news = TvhUiRepository.filterChannelsByCategory(channels, "News", epg)
+        assertEquals(4, TifUiRepository.filterChannelsByCategory(channels, "All Channels", epg).size)
+        val news = TifUiRepository.filterChannelsByCategory(channels, "News", epg)
         assertTrue(news.contains(bbcNews))
         assertTrue(news.contains(bbcOne))
-        assertEquals(listOf(skySports), TvhUiRepository.filterChannelsByCategory(channels, "Sport", epg))
-        assertEquals(listOf(cbeebies), TvhUiRepository.filterChannelsByCategory(channels, "Kids", epg))
-        assertEquals(listOf(bbcOne), TvhUiRepository.filterChannelsByCategory(channels, "Favourites", epg, setOf(1L)))
+        assertEquals(listOf(skySports), TifUiRepository.filterChannelsByCategory(channels, "Sport", epg))
+        assertEquals(listOf(cbeebies), TifUiRepository.filterChannelsByCategory(channels, "Kids", epg))
+        assertEquals(listOf(bbcOne), TifUiRepository.filterChannelsByCategory(channels, "Favourites", epg, setOf(1L)))
     }
 
     @Test
     fun testClassifyEpgGenre() {
-        assertEquals(TvhUiRepository.EpgGenre.SPORT, TvhUiRepository.classifyEpgGenre("Match of the Day", null, "BBC One"))
-        assertEquals(TvhUiRepository.EpgGenre.NEWS, TvhUiRepository.classifyEpgGenre("BBC News at Six", null, "BBC One"))
-        assertEquals(TvhUiRepository.EpgGenre.MOVIES, TvhUiRepository.classifyEpgGenre("Evening Film: Skyfall", null, "ITV1"))
-        assertEquals(TvhUiRepository.EpgGenre.KIDS, TvhUiRepository.classifyEpgGenre("Bluey", null, "CBeebies"))
-        assertEquals(TvhUiRepository.EpgGenre.DOCUMENTARY, TvhUiRepository.classifyEpgGenre("Grand Designs", null, "Channel 4"))
-        assertEquals(TvhUiRepository.EpgGenre.DRAMA, TvhUiRepository.classifyEpgGenre("University Challenge", null, "BBC Two"))
-        assertEquals(TvhUiRepository.EpgGenre.SPORT, TvhUiRepository.classifyEpgGenre("Live Match", null, "Sports TV", "Sports"))
-        assertEquals(TvhUiRepository.EpgGenre.NEWS, TvhUiRepository.classifyEpgGenre("Daily Bulletin", null, "News TV", "News / Current Affairs"))
+        assertEquals(TifUiRepository.EpgGenre.SPORT, TifUiRepository.classifyEpgGenre("Match of the Day", null, "BBC One"))
+        assertEquals(TifUiRepository.EpgGenre.NEWS, TifUiRepository.classifyEpgGenre("BBC News at Six", null, "BBC One"))
+        assertEquals(TifUiRepository.EpgGenre.MOVIES, TifUiRepository.classifyEpgGenre("Evening Film: Skyfall", null, "ITV1"))
+        assertEquals(TifUiRepository.EpgGenre.KIDS, TifUiRepository.classifyEpgGenre("Bluey", null, "CBeebies"))
+        assertEquals(TifUiRepository.EpgGenre.DOCUMENTARY, TifUiRepository.classifyEpgGenre("Grand Designs", null, "Channel 4"))
+        assertEquals(TifUiRepository.EpgGenre.DRAMA, TifUiRepository.classifyEpgGenre("University Challenge", null, "BBC Two"))
+        assertEquals(TifUiRepository.EpgGenre.SPORT, TifUiRepository.classifyEpgGenre("Live Match", null, "Sports TV", "Sports"))
+        assertEquals(TifUiRepository.EpgGenre.NEWS, TifUiRepository.classifyEpgGenre("Daily Bulletin", null, "News TV", "News / Current Affairs"))
     }
 
     @Test
@@ -90,7 +90,7 @@ class TvhUiRepositoryTest {
         val next = EpgRepository.ProgramInfo(11L, 1L, "Next Show", null, now + 10_000L, now + 40_000L)
         val futureOnly = EpgRepository.ProgramInfo(12L, 2L, "Later Film", null, now + 20_000L, now + 80_000L)
 
-        val derived = TvhUiRepository.deriveCurrentEpgFromWindow(
+        val derived = TifUiRepository.deriveCurrentEpgFromWindow(
             channels = listOf(ch1, ch2),
             guideMap = mapOf(1L to listOf(curr, next), 2L to listOf(futureOnly)),
             nowMs = now

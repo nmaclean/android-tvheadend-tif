@@ -40,7 +40,7 @@ import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhRecording
 import com.nmaclean.tvheadend.model.TvhRecordingStatus
 import com.nmaclean.tvheadend.sync.EpgRepository
-import com.nmaclean.tvheadend.ui.TvhUiRepository
+import com.nmaclean.tvheadend.ui.TifUiRepository
 import com.nmaclean.tvheadend.ui.components.TvhMediaCard
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
 import com.nmaclean.tvheadend.ui.theme.TvClockHeader
@@ -173,7 +173,7 @@ fun SearchScreen(
                     val epg = currentEpg[channel.id]?.currentProgram
                     val showTitle = epg?.title?.takeIf { it.isNotBlank() } ?: channel.name
                     val timeRange = if (epg != null) {
-                        TvhUiRepository.formatTimeRange(epg.startTimeMs, epg.endTimeMs)
+                        TifUiRepository.formatTimeRange(epg.startTimeMs, epg.endTimeMs)
                     } else {
                         "Live Stream"
                     }
