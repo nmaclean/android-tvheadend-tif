@@ -208,6 +208,16 @@ object TvhUiRepository {
         emptyList()
     }
 
+    private fun isInputEnabled(context: Context, inputId: String): Boolean {
+        return when {
+            inputId.contains("TvheadendInputService") -> isTvheadendTifEnabled(context)
+            inputId.contains("IptvTvInputService") ->
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("iptv_tif_enabled", true)
+            else -> true
+        }
+    }
+
     private fun queryChannelsFromTvProvider(context: Context): List<TvhChannel> {
         val result = mutableListOf<TvhChannel>()
         try {
@@ -249,7 +259,7 @@ object TvhUiRepository {
                     } else ""
                     val streamKey = providerId.ifEmpty { rowId.toString() }
                     val inputId = if (inputCol >= 0) cursor.getString(inputCol) ?: "" else ""
-                    if (!isTvheadendTifEnabled(context) && inputId.contains("TvheadendInputService")) {
+                    if (!isInputEnabled(context, inputId)) {
                         continue
                     }
                     val logoUri = TvContract.buildChannelLogoUri(rowId).toString()
