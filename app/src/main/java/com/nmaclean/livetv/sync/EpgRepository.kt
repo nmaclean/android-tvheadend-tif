@@ -221,6 +221,7 @@ object EpgRepository {
         }
 
         if (map.isNotEmpty()) {
+            Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}): ${map.size} channels, ${map.values.sumOf { it.size }} programs")
             return map
         }
 
