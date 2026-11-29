@@ -95,7 +95,7 @@ fun TvhNavigationRail(
                     TvhNavDestination.RECORDINGS
                 )
             } else {
-                listOf(TvhNavDestination.SEARCH)
+                emptyList()
             }
             topDestinations.forEach { destination ->
                 RailNavItem(
