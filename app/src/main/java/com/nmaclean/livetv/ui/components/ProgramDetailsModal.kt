@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
 fun ProgramDetailsModal(
-    channel: TvChannel,
+    channel: TvhChannel,
     program: EpgRepository.ProgramInfo,
     isScheduled: Boolean,
     hasSeriesRule: Boolean,

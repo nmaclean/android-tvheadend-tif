@@ -7,14 +7,14 @@ import androidx.core.content.ContextCompat
 import androidx.leanback.widget.ImageCardView
 import androidx.leanback.widget.Presenter
 import com.nmaclean.livetv.R
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.ui.ChannelGuideFragment.SettingsItem
 
 /**
  * Data holder for pre-fetched channel card information to avoid UI thread disk/database I/O.
  */
 data class ChannelCardData(
-    val channel: TvChannel,
+    val channel: TvhChannel,
     val currentProgramTitle: String,
     val logo: Bitmap?
 )
@@ -57,7 +57,7 @@ class ChannelCardPresenter : Presenter() {
             return
         }
 
-        if (item is TvChannel) {
+        if (item is TvhChannel) {
             cardView.titleText = "CH ${item.number}  •  ${item.name}"
             cardView.contentText = "No Program Information"
             cardView.mainImage = ContextCompat.getDrawable(ctx, R.drawable.ic_tv_placeholder)

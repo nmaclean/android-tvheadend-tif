@@ -1,6 +1,6 @@
 package com.nmaclean.tvheadend.sync
 
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecordingStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +13,7 @@ class DvrRepositoryTest {
     fun testDvrEntryAddUpdateDelete() {
         val reducer = DvrStateReducer()
         val channels = mapOf(
-            10L to TvChannel(10L, "u10", "BBC One HD", 101, "http://picon/bbc1.png")
+            10L to TvhChannel(10L, "u10", "BBC One HD", 101, "http://picon/bbc1.png")
         )
 
         val added = reducer.applyMessage(
@@ -60,7 +60,7 @@ class DvrRepositoryTest {
     fun testAutorecEntryAddUpdateDelete() {
         val reducer = DvrStateReducer()
         val channels = mapOf(
-            20L to TvChannel(20L, "u20", "Channel 4", 104)
+            20L to TvhChannel(20L, "u20", "Channel 4", 104)
         )
 
         assertTrue(

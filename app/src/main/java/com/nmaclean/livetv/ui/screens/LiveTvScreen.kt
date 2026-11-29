@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.components.TvMediaCard
@@ -38,10 +38,10 @@ import com.nmaclean.livetv.ui.theme.TvTopBarWithClock
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
 fun LiveTvScreen(
-    channels: List<TvChannel>,
+    channels: List<TvhChannel>,
     currentEpg: Map<Long, EpgRepository.ChannelEpg>,
     isLoading: Boolean,
-    onChannelClick: (TvChannel) -> Unit,
+    onChannelClick: (TvhChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val categories = TifUiRepository.CHANNEL_CATEGORIES

@@ -57,7 +57,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.nmaclean.livetv.R
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecordingStatus
 import com.nmaclean.livetv.model.TvhSettings
 import com.nmaclean.livetv.sync.EpgRepository
@@ -103,7 +103,7 @@ class TvPlayerActivity : FragmentActivity() {
     private lateinit var mochiBtnSubtitles: ImageView
 
     private var exoPlayer: ExoPlayer? = null
-    private val channelList = CopyOnWriteArrayList<TvChannel>()
+    private val channelList = CopyOnWriteArrayList<TvhChannel>()
     private var currentChannelIndex = 0
     private var currentlyTunedChannelId: Long? = null
     private var currentlyTunedStreamKey: String? = null
@@ -127,14 +127,14 @@ class TvPlayerActivity : FragmentActivity() {
     private val channelNumberEntryState = mutableStateOf("")
     private var zapRunnable: Runnable? = null
     private var numberEntryRunnable: Runnable? = null
-    private val osdChannelState = mutableStateOf<TvChannel?>(null)
+    private val osdChannelState = mutableStateOf<TvhChannel?>(null)
     private val osdCurrentEpgState = mutableStateOf<EpgRepository.ChannelEpg?>(null)
-    private val osdAdjacentChannelsState = mutableStateOf<List<TvChannel>>(emptyList())
+    private val osdAdjacentChannelsState = mutableStateOf<List<TvhChannel>>(emptyList())
     private val osdAdjacentEpgState = mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap())
 
     private val guideOverlayVisibleState = mutableStateOf(false)
-    private val guideProgramModalState = mutableStateOf<Pair<TvChannel, EpgRepository.ProgramInfo>?>(null)
-    private val guideChannelsState = mutableStateOf<List<TvChannel>>(emptyList())
+    private val guideProgramModalState = mutableStateOf<Pair<TvhChannel, EpgRepository.ProgramInfo>?>(null)
+    private val guideChannelsState = mutableStateOf<List<TvhChannel>>(emptyList())
     private val guideCurrentEpgState = mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap())
     private val guideProgramsState = mutableStateOf<Map<Long, List<EpgRepository.ProgramInfo>>>(emptyMap())
     private val guideWindowStartState = mutableLongStateOf(System.currentTimeMillis() - 30 * 60_000L)
@@ -444,7 +444,7 @@ class TvPlayerActivity : FragmentActivity() {
         handleTuneIntent(intent)
     }
 
-    private fun findChannelIndex(target: TvChannel): Int {
+    private fun findChannelIndex(target: TvhChannel): Int {
         return channelList.indexOfFirst {
             it.id == target.id ||
                 (it.uuid.isNotEmpty() && it.uuid == target.uuid) ||
@@ -452,7 +452,7 @@ class TvPlayerActivity : FragmentActivity() {
         }
     }
 
-    private fun tuneToSelectedChannel(selectedChannel: TvChannel) {
+    private fun tuneToSelectedChannel(selectedChannel: TvhChannel) {
         val idx = findChannelIndex(selectedChannel)
         if (idx != -1) {
             val targetChannel = channelList[idx]
@@ -497,7 +497,7 @@ class TvPlayerActivity : FragmentActivity() {
             val tifInputId = ""
             val targetInputId = if (channelInputId.contains("/")) channelInputId else tifInputId
             val logoUri = TvContract.buildChannelLogoUri(idLong).toString()
-            val initialChannel = TvChannel(idLong, channelUuid, channelName, channelNum, logoUri, targetInputId)
+            val initialChannel = TvhChannel(idLong, channelUuid, channelName, channelNum, logoUri, targetInputId)
             val streamKey = if (initialChannel.uuid.isNotEmpty()) initialChannel.uuid else initialChannel.id.toString()
 
             val isAlreadyTuned = currentlyTunedChannelId == idLong &&
@@ -569,7 +569,7 @@ class TvPlayerActivity : FragmentActivity() {
             try {
                 val resolver = contentResolver
                 val tifInputId = ""
-                val loadedChannels = mutableListOf<TvChannel>()
+                val loadedChannels = mutableListOf<TvhChannel>()
 
                 resolver.query(
                     TvContract.Channels.CONTENT_URI,
@@ -603,7 +603,7 @@ class TvPlayerActivity : FragmentActivity() {
                         } else serviceId.toString()
 
                         val logoUri = TvContract.buildChannelLogoUri(dbId).toString()
-                        loadedChannels.add(TvChannel(dbId, streamKey, name, num, logoUri, inputId))
+                        loadedChannels.add(TvhChannel(dbId, streamKey, name, num, logoUri, inputId))
                     }
                 }
 
@@ -698,7 +698,7 @@ class TvPlayerActivity : FragmentActivity() {
         trackOverlayVisibleState.value = true
     }
 
-    private fun showComposeOsdOverlay(channel: TvChannel?) {
+    private fun showComposeOsdOverlay(channel: TvhChannel?) {
         val listSnapshot = channelList.toList()
         val target = channel ?: listSnapshot.getOrNull(currentChannelIndex)
         osdChannelState.value = target
@@ -724,7 +724,7 @@ class TvPlayerActivity : FragmentActivity() {
         }
     }
 
-    private fun showTopOsdBanner(channel: TvChannel) {
+    private fun showTopOsdBanner(channel: TvhChannel) {
         showComposeOsdOverlay(channel)
         return
         osdChannelNum.text = channel.number.toString()
@@ -1022,7 +1022,7 @@ class TvPlayerActivity : FragmentActivity() {
         }
     }
 
-    private fun promptScheduleFromGuide(channel: TvChannel, program: EpgRepository.ProgramInfo) {
+    private fun promptScheduleFromGuide(channel: TvhChannel, program: EpgRepository.ProgramInfo) {
         AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert)
             .setTitle(program.title)
             .setMessage("${channel.name} • ${TifUiRepository.formatTimeRange(program.startTimeMs, program.endTimeMs)}")
@@ -1214,7 +1214,7 @@ class TvPlayerActivity : FragmentActivity() {
     }
 
     private fun toggleChannelRecording(
-        channel: TvChannel?,
+        channel: TvhChannel?,
         existingRecording: com.nmaclean.livetv.model.TvhRecording?
     ) {
         val target = channel ?: return

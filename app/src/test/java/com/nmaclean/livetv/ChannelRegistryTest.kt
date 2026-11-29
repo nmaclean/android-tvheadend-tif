@@ -1,7 +1,7 @@
 package com.nmaclean.livetv
 
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -20,17 +20,17 @@ class ChannelRegistryTest {
     @Test
     fun testRegisterAndGetChannel() {
         assertNull(ChannelRegistry.getChannelById(1L))
-        val channel = TvChannel(1L, "uuid-1234", "BBC One", 101, "", "")
+        val channel = TvhChannel(1L, "uuid-1234", "BBC One", 101, "", "")
         ChannelRegistry.updateChannels(listOf(channel))
         assertEquals("BBC One", ChannelRegistry.getChannelById(1L)?.name)
     }
 
     @Test
     fun testChannelSortingByNumber() {
-        val ch1 = TvChannel(1L, "uuid1", "BBC One", 101, "", "")
-        val ch2 = TvChannel(2L, "uuid2", "Peacock", 490, "", "")
-        val ch3 = TvChannel(3L, "uuid3", "Sky Sports Main Event", 401, "", "")
-        val ch4 = TvChannel(4L, "uuid4", "BBC Two", 102, "", "")
+        val ch1 = TvhChannel(1L, "uuid1", "BBC One", 101, "", "")
+        val ch2 = TvhChannel(2L, "uuid2", "Peacock", 490, "", "")
+        val ch3 = TvhChannel(3L, "uuid3", "Sky Sports Main Event", 401, "", "")
+        val ch4 = TvhChannel(4L, "uuid4", "BBC Two", 102, "", "")
 
         val unorderedList = listOf(ch2, ch3, ch1, ch4)
         val sortedList = unorderedList.sortedWith(compareBy({ it.number }, { it.name }))

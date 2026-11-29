@@ -3,7 +3,7 @@ package com.nmaclean.livetv.ui
 import android.content.Context
 import android.media.tv.TvContract
 import android.util.Log
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhSeriesRule
 import com.nmaclean.livetv.model.TvhSettings
@@ -126,11 +126,11 @@ object TifUiRepository {
      * Filters channels by category pill using channel metadata and currently airing program info.
      */
     fun filterChannelsByCategory(
-        channels: List<TvChannel>,
+        channels: List<TvhChannel>,
         category: String,
         currentEpg: Map<Long, EpgRepository.ChannelEpg>,
         favoriteChannelIds: Set<Long> = emptySet()
-    ): List<TvChannel> {
+    ): List<TvhChannel> {
         return when (category) {
             "All Channels" -> channels
             "Favourites" -> {
@@ -152,7 +152,7 @@ object TifUiRepository {
     }
 
     private fun matchesKeywords(
-        channel: TvChannel,
+        channel: TvhChannel,
         epg: EpgRepository.ChannelEpg?,
         keywords: List<String>
     ): Boolean {
@@ -165,17 +165,17 @@ object TifUiRepository {
     }
 
     @Volatile
-    private var cachedChannels: List<TvChannel> = emptyList()
+    private var cachedChannels: List<TvhChannel> = emptyList()
 
-    fun getCachedChannels(): List<TvChannel> = cachedChannels
+    fun getCachedChannels(): List<TvhChannel> = cachedChannels
 
-    fun loadChannelsSync(context: Context): List<TvChannel> {
+    fun loadChannelsSync(context: Context): List<TvhChannel> {
         val fromProvider = queryChannelsFromTvProvider(context)
         cachedChannels = fromProvider
         return fromProvider
     }
 
-    suspend fun loadChannels(context: Context): List<TvChannel> = withContext(Dispatchers.IO) {
+    suspend fun loadChannels(context: Context): List<TvhChannel> = withContext(Dispatchers.IO) {
         val fromTvProvider = queryChannelsFromTvProvider(context)
         cachedChannels = fromTvProvider
         fromTvProvider
@@ -211,9 +211,9 @@ object TifUiRepository {
         }
     }
 
-    private fun queryChannelsFromTvProvider(context: Context): List<TvChannel> {
+    private fun queryChannelsFromTvProvider(context: Context): List<TvhChannel> {
         ensureChannelObserverRegistered(context)
-        val result = mutableListOf<TvChannel>()
+        val result = mutableListOf<TvhChannel>()
         try {
             val projection = arrayOf(
                 TvContract.Channels._ID,
@@ -255,7 +255,7 @@ object TifUiRepository {
                     val inputId = if (inputCol >= 0) cursor.getString(inputCol) ?: "" else ""
                     val logoUri = TvContract.buildChannelLogoUri(rowId).toString()
                     result.add(
-                        TvChannel(
+                        TvhChannel(
                             id = rowId,
                             uuid = streamKey,
                             name = name,
@@ -278,7 +278,7 @@ object TifUiRepository {
      * in memory, avoiding N separate ContentResolver queries.
      */
     fun deriveCurrentEpgFromWindow(
-        channels: List<TvChannel>,
+        channels: List<TvhChannel>,
         guideMap: Map<Long, List<EpgRepository.ProgramInfo>>,
         nowMs: Long = System.currentTimeMillis()
     ): Map<Long, EpgRepository.ChannelEpg> {
@@ -306,7 +306,7 @@ object TifUiRepository {
 
     suspend fun loadCurrentEpgMap(
         context: Context,
-        channels: List<TvChannel>,
+        channels: List<TvhChannel>,
         forceRefresh: Boolean = false
     ): Map<Long, EpgRepository.ChannelEpg> = withContext(Dispatchers.IO) {
         if (!isTvheadendTifEnabled(context)) {
@@ -340,7 +340,7 @@ object TifUiRepository {
 
     suspend fun loadGuideWindow(
         context: Context,
-        channels: List<TvChannel>,
+        channels: List<TvhChannel>,
         windowStartMs: Long,
         windowEndMs: Long,
         forceRefresh: Boolean = false
@@ -381,7 +381,7 @@ object TifUiRepository {
         mapped
     }
 
-    private fun buildChannelToDbIdMap(context: Context, channels: List<TvChannel>): Map<Long, Long> {
+    private fun buildChannelToDbIdMap(context: Context, channels: List<TvhChannel>): Map<Long, Long> {
         val result = mutableMapOf<Long, Long>()
         val byUuid = channels.associateBy { it.uuid }
         val byId = channels.associateBy { it.id }

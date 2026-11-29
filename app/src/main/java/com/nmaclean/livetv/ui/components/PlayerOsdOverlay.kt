@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
@@ -70,16 +70,16 @@ fun PlayerOsdOverlay(
     isPaused: Boolean = false,
     isRecording: Boolean = false,
     interactionTick: Int,
-    currentChannel: TvChannel?,
+    currentChannel: TvhChannel?,
     currentEpg: EpgRepository.ChannelEpg?,
-    adjacentChannels: List<TvChannel>,
+    adjacentChannels: List<TvhChannel>,
     adjacentEpg: Map<Long, EpgRepository.ChannelEpg>,
     onTimeout: () -> Unit,
     onTogglePause: () -> Unit = {},
     onToggleRecord: () -> Unit = {},
     onGuideClick: () -> Unit,
     onAudioSubtitlesClick: () -> Unit,
-    onQuickZapChannel: (TvChannel) -> Unit,
+    onQuickZapChannel: (TvhChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val guideFocusRequester = remember { FocusRequester() }
@@ -428,7 +428,7 @@ fun PlayerOsdOverlay(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun QuickZapCard(
-    channel: TvChannel,
+    channel: TvhChannel,
     programTitle: String,
     progressPercent: Int,
     onClick: () -> Unit,

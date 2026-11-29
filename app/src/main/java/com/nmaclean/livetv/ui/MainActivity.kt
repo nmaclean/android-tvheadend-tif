@@ -29,7 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.media3.common.util.UnstableApi
-import com.nmaclean.livetv.model.TvChannel
+import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhSeriesRule
 import com.nmaclean.livetv.model.TvhSettings
@@ -102,15 +102,15 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun TvhLauncherShell(
-        onTuneChannel: (TvChannel) -> Unit,
+        onTuneChannel: (TvhChannel) -> Unit,
         onOpenSettings: () -> Unit,
-        onScheduleProgram: (TvChannel, EpgRepository.ProgramInfo, () -> Unit) -> Unit,
+        onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo, () -> Unit) -> Unit,
         onPlayRecording: (TvhRecording, () -> Unit) -> Unit,
         onCancelScheduled: (TvhRecording, () -> Unit) -> Unit,
         onDeleteSeriesRule: (TvhSeriesRule, () -> Unit) -> Unit
     ) {
         var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
-        var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+        var channels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
         var currentEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
         var guidePrograms by remember { mutableStateOf<Map<Long, List<EpgRepository.ProgramInfo>>>(emptyMap()) }
         val recordings by TifRecordingRepository.recordings.collectAsState()
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
         val dvrError: String? = null
         var isLoadingChannels by remember { mutableStateOf(true) }
         var windowStartMs by remember { mutableLongStateOf(System.currentTimeMillis() - 30 * 60_000L) }
-        var selectedProgramModal by remember { mutableStateOf<Pair<TvChannel, EpgRepository.ProgramInfo>?>(null) }
+        var selectedProgramModal by remember { mutableStateOf<Pair<TvhChannel, EpgRepository.ProgramInfo>?>(null) }
         var selectedRecordingModal by remember { mutableStateOf<TvhRecording?>(null) }
         var selectedCancelModal by remember { mutableStateOf<TvhRecording?>(null) }
         var selectedSeriesModal by remember { mutableStateOf<TvhSeriesRule?>(null) }
@@ -459,7 +459,7 @@ class MainActivity : ComponentActivity() {
         dvrPlayerLauncher.launch(playIntent)
     }
 
-    private fun launchPlayerForChannel(channel: TvChannel) {
+    private fun launchPlayerForChannel(channel: TvhChannel) {
         val intent = Intent(this, TvPlayerActivity::class.java).apply {
             putExtra("channel_id", channel.id.toString())
             putExtra("channel_uuid", channel.uuid)
@@ -471,7 +471,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun promptScheduleProgram(
-        channel: TvChannel,
+        channel: TvhChannel,
         program: EpgRepository.ProgramInfo,
         onRefresh: () -> Unit
     ) {
