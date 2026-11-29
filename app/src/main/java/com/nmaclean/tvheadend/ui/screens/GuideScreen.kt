@@ -286,7 +286,12 @@ fun GuideScreen(
             }
         }
 
-        val lazyListState = rememberLazyListState()
+        val initialRowIndex = remember(initialChannelId, filteredChannels) {
+            if (initialChannelId != null) {
+                filteredChannels.indexOfFirst { it.id == initialChannelId }.coerceAtLeast(0)
+            } else 0
+        }
+        val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = initialRowIndex)
         val rowChannelFocusRequesters = remember(filteredChannels) {
             List(filteredChannels.size) { FocusRequester() }
         }
@@ -296,7 +301,7 @@ fun GuideScreen(
                 List(count) { FocusRequester() }
             }
         }
-        var focusedRowIndex by remember { mutableIntStateOf(0) }
+        var focusedRowIndex by remember { mutableIntStateOf(initialRowIndex) }
         LaunchedEffect(initialChannelId, filteredChannels.size) {
             if (initialChannelId != null) {
                 val idx = filteredChannels.indexOfFirst { it.id == initialChannelId }
