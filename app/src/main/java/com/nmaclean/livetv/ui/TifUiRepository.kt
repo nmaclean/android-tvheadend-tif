@@ -172,7 +172,6 @@ object TifUiRepository {
     fun loadChannelsSync(context: Context): List<TvhChannel> {
         val fromProvider = queryChannelsFromTvProvider(context)
         if (fromProvider.isNotEmpty()) return fromProvider
-        if (!isTvheadendTifEnabled(context)) return emptyList()
         return cachedChannels
     }
 
@@ -181,11 +180,6 @@ object TifUiRepository {
         if (fromTvProvider.isNotEmpty()) {
             cachedChannels = fromTvProvider
             return@withContext fromTvProvider
-        }
-        if (!isTvheadendTifEnabled(context)) {
-            invalidateCaches()
-            cachedChannels = emptyList()
-            return@withContext emptyList()
         }
 
         val cached = cachedChannels
@@ -265,9 +259,6 @@ object TifUiRepository {
                     } else ""
                     val streamKey = providerId.ifEmpty { rowId.toString() }
                     val inputId = if (inputCol >= 0) cursor.getString(inputCol) ?: "" else ""
-                    if (!isInputEnabled(context, inputId)) {
-                        continue
-                    }
                     val logoUri = TvContract.buildChannelLogoUri(rowId).toString()
                     result.add(
                         TvhChannel(
