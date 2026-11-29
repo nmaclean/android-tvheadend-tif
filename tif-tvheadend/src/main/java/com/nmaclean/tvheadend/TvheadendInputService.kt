@@ -152,6 +152,8 @@ class TvheadendInputService : TvInputService() {
                                         val uri = currentUri
                                         if (uri != null) {
                                             Log.w(TAG, "Large audio discontinuity (${jumpUs / 1000}ms); re-tuning $uri")
+                                            currentUri = null
+                                            currentChannelUuid = null
                                             onTune(uri)
                                         }
                                     }
@@ -690,6 +692,8 @@ class TvheadendInputService : TvInputService() {
                         val uri = currentUri
                         if (uri != null && player?.playbackState == Player.STATE_BUFFERING) {
                             Log.w(TAG, "Mid-stream STATE_BUFFERING >5s; re-tuning $uri")
+                            currentUri = null
+                            currentChannelUuid = null
                             onTune(uri)
                         }
                     }
