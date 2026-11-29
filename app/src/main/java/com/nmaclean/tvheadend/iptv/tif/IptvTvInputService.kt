@@ -107,6 +107,7 @@ class IptvTvInputService : TvInputService() {
             }
 
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+            currentStreamUrl = resolved.streamUrl
             val mediaSource = mediaSourceFactory.createMediaSource(MediaItem.fromUri(Uri.parse(resolved.streamUrl)))
 
             p.setMediaSource(mediaSource, true)
@@ -164,6 +165,7 @@ class IptvTvInputService : TvInputService() {
             Log.i(TAG, "IPTV ExoPlayer tracks: $summary")
         }
 
+        private var currentStreamUrl: String? = null
         private var recoveryAttempts = 0
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -171,6 +173,18 @@ class IptvTvInputService : TvInputService() {
             val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
             if (isCodecReinit && recoveryAttempts < 3) {
                 recoveryAttempts++
+                val url = currentStreamUrl
+                if (url != null && url.contains("profile=matroska")) {
+                    val fallbackUrl = url.replace("profile=matroska", "profile=pass")
+                    currentStreamUrl = fallbackUrl
+                    Log.w(TAG, "Falling back from matroska to pass profile (attempt $recoveryAttempts)")
+                    player?.let { p ->
+                        p.setMediaItem(MediaItem.fromUri(Uri.parse(fallbackUrl)))
+                        p.prepare()
+                        p.playWhenReady = true
+                    }
+                    return
+                }
                 Log.w(TAG, "Recovering IPTV playback from mid-stream track/codec change (attempt $recoveryAttempts)")
                 player?.let { p ->
                     p.prepare()
