@@ -144,8 +144,19 @@ class TvheadendInputService : TvInputService() {
                             return try {
                                 super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
                             } catch (e: AudioSink.UnexpectedDiscontinuityException) {
+                                val jumpUs = kotlin.math.abs(e.actualPresentationTimeUs - e.expectedPresentationTimeUs)
                                 handleDiscontinuity()
-                                super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+                                val handled = super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+                                if (jumpUs > 2_000_000L) {
+                                    bufferingWatchdogHandler.post {
+                                        val uri = currentUri
+                                        if (uri != null) {
+                                            Log.w(TAG, "Large audio discontinuity (${jumpUs / 1000}ms); re-tuning $uri")
+                                            onTune(uri)
+                                        }
+                                    }
+                                }
+                                handled
                             }
                         }
 
