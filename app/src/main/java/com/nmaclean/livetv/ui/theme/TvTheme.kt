@@ -354,7 +354,7 @@ fun TvClockHeader(modifier: Modifier = Modifier) {
  * Interactive 10-foot pill button used for channel categories, DVR tabs, and OSD controls.
  */
 @Composable
-fun TvhPillButton(
+fun TvPillButton(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -444,7 +444,7 @@ fun TvTopBarWithClock(
                 if (downFocusRequester != null) {
                     pillModifier = pillModifier.focusProperties { down = downFocusRequester }
                 }
-                TvhPillButton(
+                TvPillButton(
                     label = label,
                     selected = index == selectedIndex,
                     onClick = { onSelect(index) },

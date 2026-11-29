@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
-import com.nmaclean.livetv.ui.theme.TvhPillButton
+import com.nmaclean.livetv.ui.theme.TvPillButton
 import kotlinx.coroutines.delay
 
 /**
@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
 fun ProgramDetailsModal(
-    channel: TvhChannel,
+    channel: TvChannel,
     program: EpgRepository.ProgramInfo,
     isScheduled: Boolean,
     hasSeriesRule: Boolean,
@@ -222,25 +222,25 @@ fun ProgramDetailsModal(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TvhPillButton(
+                TvPillButton(
                     label = "Tune Live",
                     selected = isLiveNow,
                     onClick = onTuneLive,
                     modifier = if (isLiveNow) Modifier.focusRequester(primaryFocusRequester) else Modifier
                 )
-                TvhPillButton(
+                TvPillButton(
                     label = if (isScheduled) "Scheduled ✓ (Cancel)" else "Record Episode",
                     selected = !isLiveNow && isScheduled,
                     onClick = onToggleRecordEpisode,
                     modifier = if (!isLiveNow) Modifier.focusRequester(primaryFocusRequester) else Modifier
                 )
-                TvhPillButton(
+                TvPillButton(
                     label = if (hasSeriesRule) "Series Active ✓" else "Record Series",
                     selected = hasSeriesRule,
                     onClick = onScheduleSeries
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                TvhPillButton(
+                TvPillButton(
                     label = "Close",
                     selected = false,
                     onClick = onDismiss

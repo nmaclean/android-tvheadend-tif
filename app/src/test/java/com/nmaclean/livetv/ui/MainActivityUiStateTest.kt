@@ -1,6 +1,6 @@
 package com.nmaclean.livetv.ui
 
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -11,8 +11,8 @@ class MainActivityUiStateTest {
     @Test
     fun testCategoryFilteringOffMainDispatcher() {
         val channels = listOf(
-            TvhChannel(1L, "uuid1", "BBC One", 1, "http://logo.png", "inputId1"),
-            TvhChannel(2L, "uuid2", "Sky Sports Main Event", 401, "http://logo.png", "inputId1")
+            TvChannel(1L, "uuid1", "BBC One", 1, "http://logo.png", "inputId1"),
+            TvChannel(2L, "uuid2", "Sky Sports Main Event", 401, "http://logo.png", "inputId1")
         )
 
         val allFiltered = TifUiRepository.filterChannelsByCategory(channels, "All Channels", emptyMap())
@@ -25,7 +25,7 @@ class MainActivityUiStateTest {
 
     @Test
     fun testDeriveCurrentEpgFromWindow() {
-        val channel = TvhChannel(1L, "uuid1", "BBC One", 1, "http://logo.png", "inputId1")
+        val channel = TvChannel(1L, "uuid1", "BBC One", 1, "http://logo.png", "inputId1")
         val now = System.currentTimeMillis()
         val prog1 = EpgRepository.ProgramInfo(101L, 1L, "BBC News", "Live News", now - 600_000L, now + 600_000L)
         val prog2 = EpgRepository.ProgramInfo(102L, 1L, "Weather", "Forecast", now + 600_000L, now + 1200_000L)

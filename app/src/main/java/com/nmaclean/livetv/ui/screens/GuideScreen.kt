@@ -65,12 +65,12 @@ import kotlin.math.roundToInt
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvTopBarWithClock
-import com.nmaclean.livetv.ui.theme.TvhPillButton
+import com.nmaclean.livetv.ui.theme.TvPillButton
 import com.nmaclean.livetv.ui.theme.focusCyanBorder
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -91,15 +91,15 @@ private val ROW_HEIGHT = 46.dp
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun GuideScreen(
-    channels: List<TvhChannel>,
+    channels: List<TvChannel>,
     currentEpg: Map<Long, EpgRepository.ChannelEpg>,
     guidePrograms: Map<Long, List<EpgRepository.ProgramInfo>>,
     windowStartMs: Long,
     initialChannelId: Long? = null,
     scheduledEventIds: Set<Long> = emptySet(),
     seriesTitles: Set<String> = emptySet(),
-    onTuneChannel: (TvhChannel) -> Unit,
-    onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo) -> Unit,
+    onTuneChannel: (TvChannel) -> Unit,
+    onScheduleProgram: (TvChannel, EpgRepository.ProgramInfo) -> Unit,
     gridFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
@@ -183,7 +183,7 @@ fun GuideScreen(
                 modifier = Modifier.weight(1f)
             )
             if (showNowButton) {
-                TvhPillButton(
+                TvPillButton(
                     label = "Now",
                     selected = false,
                     onClick = { scope.launch { horizontalScrollState.animateScrollTo(0) } }
@@ -603,7 +603,7 @@ private fun GuideNowLineOverlay(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ChannelIdentityTile(
-    channel: TvhChannel,
+    channel: TvChannel,
     onFocused: () -> Unit = {},
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier

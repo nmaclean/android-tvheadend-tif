@@ -30,7 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.R
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.model.TvhSettings
 import com.nmaclean.livetv.sync.EpgRepository
 import java.text.SimpleDateFormat
@@ -117,7 +117,7 @@ class ProgramBlockTextView(ctx: Context) : TextView(ctx) {
 class EpgTimelineOverlayFragment : DialogFragment() {
 
     companion object {
-        fun newInstance(onChannelSelected: (TvhChannel) -> Unit): EpgTimelineOverlayFragment {
+        fun newInstance(onChannelSelected: (TvChannel) -> Unit): EpgTimelineOverlayFragment {
             return EpgTimelineOverlayFragment().apply {
                 this.onChannelSelected = onChannelSelected
             }
@@ -128,7 +128,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
         private const val WINDOW_HOURS = 12
     }
 
-    var onChannelSelected: ((TvhChannel) -> Unit)? = null
+    var onChannelSelected: ((TvChannel) -> Unit)? = null
     var onDismissListener: (() -> Unit)? = null
 
     private lateinit var txtMainTitle: TextView
@@ -150,7 +150,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
 
     private var timelineStartMs = 0L
     private var timelineEndMs = 0L
-    private val channelList = mutableListOf<TvhChannel>()
+    private val channelList = mutableListOf<TvChannel>()
     private val rowLayoutMap = mutableMapOf<Long, LinearLayout>()
     private var isLoadingMoreHorizon = false
 
@@ -326,7 +326,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
             val resolver = ctx.contentResolver
             val loadedChannels = run {
                 val tifInputId = ""
-                val queryChannels = mutableListOf<TvhChannel>()
+                val queryChannels = mutableListOf<TvChannel>()
 
                 try {
                     resolver.query(
@@ -360,7 +360,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
                                 if (bytes != null && bytes.isNotEmpty()) String(bytes, Charsets.UTF_8) else serviceId.toString()
                             } else serviceId.toString()
 
-                            queryChannels.add(TvhChannel(dbId, streamKey, name, num, "", chInputId))
+                            queryChannels.add(TvChannel(dbId, streamKey, name, num, "", chInputId))
                         }
                     }
                 } catch (e: Exception) {
@@ -583,7 +583,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
 
     private fun addGapBlocks(
         ctx: Context,
-        channel: TvhChannel,
+        channel: TvChannel,
         rowLayout: LinearLayout,
         gapStartMs: Long,
         gapEndMs: Long,
@@ -614,7 +614,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
 
     private fun createProgramBlock(
         ctx: Context,
-        channel: TvhChannel,
+        channel: TvChannel,
         program: EpgRepository.ProgramInfo,
         timelineStart: Long,
         timelineEnd: Long,

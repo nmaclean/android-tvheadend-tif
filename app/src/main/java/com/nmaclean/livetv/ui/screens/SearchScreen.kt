@@ -36,12 +36,12 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhRecordingStatus
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
-import com.nmaclean.livetv.ui.components.TvhMediaCard
+import com.nmaclean.livetv.ui.components.TvMediaCard
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvClockHeader
 import com.nmaclean.livetv.ui.theme.focusCyanBorder
@@ -52,10 +52,10 @@ import com.nmaclean.livetv.ui.theme.focusCyanBorder
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    channels: List<TvhChannel>,
+    channels: List<TvChannel>,
     currentEpg: Map<Long, EpgRepository.ChannelEpg>,
     recordings: List<TvhRecording> = emptyList(),
-    onChannelClick: (TvhChannel) -> Unit,
+    onChannelClick: (TvChannel) -> Unit,
     onRecordingClick: (TvhRecording) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -177,7 +177,7 @@ fun SearchScreen(
                     } else {
                         "Live Stream"
                     }
-                    TvhMediaCard(
+                    TvMediaCard(
                         title = showTitle,
                         subtitle = "${channel.name} • $timeRange",
                         imageUrl = channel.icon,
@@ -188,7 +188,7 @@ fun SearchScreen(
                     )
                 }
                 items(matchingRecordings, key = { "rec_${it.id}" }) { rec ->
-                    TvhMediaCard(
+                    TvMediaCard(
                         title = rec.title,
                         subtitle = "${rec.channelName} • ${rec.durationMinutes}m",
                         imageUrl = rec.imageUrl,

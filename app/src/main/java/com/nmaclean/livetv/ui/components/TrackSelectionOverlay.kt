@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
-import com.nmaclean.livetv.ui.theme.TvhPillButton
+import com.nmaclean.livetv.ui.theme.TvPillButton
 import com.nmaclean.livetv.ui.theme.focusCyanBorder
 import kotlinx.coroutines.delay
 
@@ -105,7 +105,7 @@ fun TrackSelectionOverlay(
                         fontSize = 13.sp
                     )
                 }
-                TvhPillButton(
+                TvPillButton(
                     label = "Close",
                     selected = false,
                     onClick = onDismiss

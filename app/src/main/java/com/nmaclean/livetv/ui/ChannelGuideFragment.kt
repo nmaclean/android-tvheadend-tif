@@ -15,7 +15,7 @@ import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.VerticalGridPresenter
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.R
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.presenter.ChannelCardData
 import com.nmaclean.livetv.ui.presenter.ChannelCardPresenter
@@ -69,7 +69,7 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
                     }
                     startActivity(intent)
                 }
-                is TvhChannel -> {
+                is TvChannel -> {
                     val intent = Intent(requireContext(), TvPlayerActivity::class.java).apply {
                         putExtra("channel_id", item.id.toString())
                         putExtra("channel_name", item.name)
@@ -100,7 +100,7 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
     private fun loadChannels() {
         CoroutineScope(Dispatchers.IO).launch {
             val ctx = context ?: return@launch
-            val channelList = mutableListOf<TvhChannel>()
+            val channelList = mutableListOf<TvChannel>()
             val resolver = ctx.contentResolver
 
             try {
@@ -136,7 +136,7 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
                             if (bytes != null && bytes.isNotEmpty()) String(bytes, Charsets.UTF_8) else serviceId.toString()
                         } else serviceId.toString()
 
-                        channelList.add(TvhChannel(dbId, streamKey, name, num, "", inputId))
+                        channelList.add(TvChannel(dbId, streamKey, name, num, "", inputId))
                     }
                 }
             } catch (e: Exception) {
