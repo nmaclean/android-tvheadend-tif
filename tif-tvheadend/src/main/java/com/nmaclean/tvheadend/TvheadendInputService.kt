@@ -136,7 +136,21 @@ class TvheadendInputService : TvInputService() {
                 ): AudioSink {
                     val defaultSink = super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)
                     return object : ForwardingAudioSink(checkNotNull(defaultSink)) {
+                        override fun handleBuffer(
+                            buffer: java.nio.ByteBuffer,
+                            presentationTimeUs: Long,
+                            encodedAccessUnitCount: Int
+                        ): Boolean {
+                            return try {
+                                super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+                            } catch (e: AudioSink.UnexpectedDiscontinuityException) {
+                                handleDiscontinuity()
+                                super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+                            }
+                        }
+
                         override fun setListener(listener: AudioSink.Listener) {
+
                             super.setListener(object : AudioSink.Listener {
                                 override fun onPositionDiscontinuity() {
                                     listener.onPositionDiscontinuity()
