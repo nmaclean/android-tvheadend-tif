@@ -429,6 +429,12 @@ object TifUiRepository {
         return result
     }
 
+    fun canRecordInput(context: Context, inputId: String): Boolean {
+        if (inputId.isBlank()) return false
+        val mgr = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return false
+        return mgr.getTvInputInfo(inputId)?.canRecord() == true
+    }
+
     data class TvInputEntry(
         val inputInfo: android.media.tv.TvInputInfo,
         val label: String,

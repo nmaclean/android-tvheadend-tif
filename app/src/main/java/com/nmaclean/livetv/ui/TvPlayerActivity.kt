@@ -367,7 +367,9 @@ class TvPlayerActivity : FragmentActivity() {
                                     tuneToSelectedChannel(selectedChannel)
                                 },
                                 onScheduleProgram = { ch, prog ->
-                                    guideProgramModalState.value = ch to prog
+                                    if (TifUiRepository.canRecordInput(this@TvPlayerActivity, ch.inputId)) {
+                                        guideProgramModalState.value = ch to prog
+                                    }
                                 },
                                 gridFocusRequester = gridFocusRequester
                             )
