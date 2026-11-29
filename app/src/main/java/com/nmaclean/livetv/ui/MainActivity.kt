@@ -44,7 +44,7 @@ import com.nmaclean.livetv.ui.screens.LiveTvScreen
 import com.nmaclean.livetv.ui.screens.RecordingsScreen
 import com.nmaclean.livetv.ui.screens.SearchScreen
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.theme.TvTheme
 import kotlinx.coroutines.launch
 

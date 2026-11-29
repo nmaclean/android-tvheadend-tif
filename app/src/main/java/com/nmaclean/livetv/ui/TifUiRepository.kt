@@ -7,7 +7,7 @@ import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhSeriesRule
 import com.nmaclean.livetv.model.TvhSettings
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date

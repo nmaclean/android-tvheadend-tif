@@ -17,7 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.R
 import com.nmaclean.tvheadend.SetupActivity
 import com.nmaclean.livetv.model.TvhChannel
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.presenter.ChannelCardData
 import com.nmaclean.livetv.ui.presenter.ChannelCardPresenter
 import kotlinx.coroutines.CoroutineScope

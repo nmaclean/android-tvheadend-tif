@@ -61,7 +61,7 @@ import com.nmaclean.tvheadend.TvheadendInputService
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecordingStatus
 import com.nmaclean.livetv.model.TvhSettings
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.components.PlayerOsdOverlay
 import com.nmaclean.livetv.ui.components.ProgramDetailsModal
 import com.nmaclean.livetv.ui.components.TrackOption

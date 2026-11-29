@@ -2,7 +2,7 @@ package com.nmaclean.livetv.ui
 
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.computeWatchedPercent
-import com.nmaclean.tvheadend.sync.EpgRepository
+import com.nmaclean.livetv.sync.EpgRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
