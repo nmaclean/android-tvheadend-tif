@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.tv.TvContract
 import android.util.Log
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
-import com.nmaclean.tvheadend.htsp.HtspClient
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhRecording
 import com.nmaclean.tvheadend.model.TvhSeriesRule
@@ -187,24 +186,6 @@ object TvhUiRepository {
 
         val cached = ChannelRegistry.getAllChannels()
         if (cached.isNotEmpty()) return@withContext cached
-
-        val settings = TvhSettings(context)
-        if (settings.host.isBlank()) return@withContext emptyList()
-
-        try {
-            val client = HtspClient(settings.host, settings.htspPort)
-            if (client.connect(settings.username, settings.password)) {
-                val fetched = client.fetchChannels()
-                client.disconnect()
-                if (fetched.isNotEmpty()) {
-                    ChannelRegistry.updateChannels(fetched)
-                }
-                return@withContext fetched
-            }
-            client.disconnect()
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to load channels via HTSP: ${e.message}")
-        }
         emptyList()
     }
 
@@ -392,26 +373,6 @@ object TvhUiRepository {
         for ((dbId, list) in rawByDbId) {
             val htspId = dbToHtsp[dbId] ?: dbId
             mapped[htspId] = list
-        }
-
-        if (mapped.isEmpty() && isTvheadendTifEnabled(context)) {
-            // Fallback to direct HTSP EPG fetch when TvContract.Programs is not yet populated
-            com.nmaclean.tvheadend.htsp.HtspConnectionPool.withClient(context, TAG) { client ->
-                val events = client.fetchEvents(filterStartMs = windowStartMs, filterEndMs = windowEndMs)
-                val grouped = events.groupBy { it.channelId }
-                for ((chId, progs) in grouped) {
-                    mapped[chId] = progs.sortedBy { it.startTime }.map { p ->
-                        EpgRepository.ProgramInfo(
-                            eventId = p.eventId,
-                            channelId = p.channelId,
-                            title = p.title,
-                            summary = p.summary,
-                            startTimeMs = p.startTime,
-                            endTimeMs = p.stopTime
-                        )
-                    }
-                }
-            }
         }
         if (mapped.isNotEmpty()) {
             cachedGuidePrograms = mapped
