@@ -355,7 +355,7 @@ object TifUiRepository {
             return@withContext cachedGuidePrograms
         }
         val rawByDbId = EpgRepository.getAllProgramsInWindow(context, windowStartMs, windowEndMs)
-        val htspToDb = buildHtspToDbIdMap(context, channels)
+        val htspToDb = buildChannelToDbIdMap(context, channels)
         val dbToHtsp = htspToDb.entries.associate { (htspId, dbId) -> dbId to htspId }
 
         val mapped = mutableMapOf<Long, List<EpgRepository.ProgramInfo>>()
@@ -373,7 +373,7 @@ object TifUiRepository {
         mapped
     }
 
-    private fun buildHtspToDbIdMap(context: Context, channels: List<TvhChannel>): Map<Long, Long> {
+    private fun buildChannelToDbIdMap(context: Context, channels: List<TvhChannel>): Map<Long, Long> {
         val result = mutableMapOf<Long, Long>()
         val byUuid = channels.associateBy { it.uuid }
         val byId = channels.associateBy { it.id }
@@ -424,7 +424,7 @@ object TifUiRepository {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed building HTSP-to-DbId channel map: ${e.message}")
+            Log.w(TAG, "Failed building channel-to-DbId map: ${e.message}")
         }
         return result
     }
