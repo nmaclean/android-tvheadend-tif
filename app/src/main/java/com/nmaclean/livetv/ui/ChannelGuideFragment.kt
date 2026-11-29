@@ -15,7 +15,6 @@ import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.VerticalGridPresenter
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.R
-import com.nmaclean.tvheadend.SetupActivity
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.presenter.ChannelCardData
@@ -47,7 +46,7 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
         // Top Cyan Search/Settings Header Orb
         searchAffordanceColor = ContextCompat.getColor(requireContext(), R.color.tv_accent_cyan)
         setOnSearchClickedListener {
-            startActivity(Intent(requireContext(), SetupActivity::class.java))
+            startActivity(Intent(requireContext(), InputManagerActivity::class.java))
         }
 
         val gridPresenter = VerticalGridPresenter().apply {
@@ -80,7 +79,7 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
                     startActivity(intent)
                 }
                 is SettingsItem -> {
-                    startActivity(Intent(requireContext(), SetupActivity::class.java))
+                    startActivity(Intent(requireContext(), InputManagerActivity::class.java))
                 }
             }
         }
