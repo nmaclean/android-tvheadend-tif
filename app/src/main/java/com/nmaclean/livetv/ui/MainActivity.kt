@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
                 windowStartMs = now - 30 * 60_000L
                 val startMs = windowStartMs
                 val targetChannels = channels
-                lifecycleScope.launch {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                     guidePrograms = TifUiRepository.loadGuideWindow(
                         this@MainActivity,
                         targetChannels,
