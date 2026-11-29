@@ -38,6 +38,7 @@ class IptvTvInputService : TvInputService() {
     inner class IptvSession(context: Context) : Session(context), Player.Listener {
         private var player: ExoPlayer? = null
         private var surface: Surface? = null
+        private var matroskaFallbackAttempted: Boolean = false
         private var currentVolume = 1.0f
 
         init {
@@ -105,6 +106,8 @@ class IptvTvInputService : TvInputService() {
                 return false
             }
             Log.i(TAG, "IPTV resolved stream url=${resolved.streamUrl}")
+            currentStreamUrl = resolved.streamUrl
+            matroskaFallbackAttempted = false
 
             val p = getOrCreatePlayer()
             p.stop()
@@ -183,6 +186,19 @@ class IptvTvInputService : TvInputService() {
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             Log.e(TAG, "IPTV ExoPlayer error: ${error.message}", error)
+            val url = currentStreamUrl
+            if (!matroskaFallbackAttempted && url != null && url.contains("profile=pass")) {
+                matroskaFallbackAttempted = true
+                val fallbackUrl = url.replace("profile=pass", "profile=matroska")
+                currentStreamUrl = fallbackUrl
+                Log.w(TAG, "Falling back from pass to matroska profile: $fallbackUrl")
+                player?.let { p ->
+                    p.setMediaItem(MediaItem.fromUri(Uri.parse(fallbackUrl)))
+                    p.prepare()
+                    p.playWhenReady = true
+                }
+                return
+            }
             val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
             if (isCodecReinit && recoveryAttempts < 3) {
                 recoveryAttempts++
