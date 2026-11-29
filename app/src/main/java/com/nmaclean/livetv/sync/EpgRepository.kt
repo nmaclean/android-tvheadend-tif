@@ -188,15 +188,15 @@ object EpgRepository {
         val selectionArgs = arrayOf(startWindowMs.toString(), endWindowMs.toString())
         val sortOrder = "${TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS} ASC"
 
-        // TvProvider on Android 14+ rejects selection on Programs.CONTENT_URI; use per-channel program URIs directly.
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        // TvProvider on Android 14+ rejects selection on Programs.CONTENT_URI; query without selection and filter in Kotlin.
         try {
+            val useSelection = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
             context.contentResolver.query(
                 TvContract.Programs.CONTENT_URI,
                 projection,
-                selection,
-                selectionArgs,
-                sortOrder
+                if (useSelection) selection else null,
+                if (useSelection) selectionArgs else null,
+                if (useSelection) sortOrder else null
             )?.use { cursor ->
                 val idCol = cursor.getColumnIndex(TvContract.Programs._ID)
                 val chCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_CHANNEL_ID)
@@ -206,29 +206,30 @@ object EpgRepository {
                 val endCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS)
                 val eventIdCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_EVENT_ID)
                 val dataCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA)
+                val targetSet = targetChannelIds?.toHashSet()
 
                 while (cursor.moveToNext()) {
-                    val eventId = extractEventId(cursor, eventIdCol, dataCol)
                     val chId = if (chCol >= 0) cursor.getLong(chCol) else continue
-                    val title = if (titleCol >= 0) cursor.getString(titleCol) ?: "No Title" else "No Title"
-                    val desc = if (descCol >= 0) cursor.getString(descCol) else null
+                    if (chId <= 0L) continue
+                    if (targetSet != null && chId !in targetSet) continue
                     val start = if (startCol >= 0) cursor.getLong(startCol) else 0L
                     val end = if (endCol >= 0) cursor.getLong(endCol) else 0L
-                    if (chId > 0L) {
-                        map.getOrPut(chId) { mutableListOf() }
-                            .add(ProgramInfo(eventId, chId, title, desc, start, end))
-                    }
+                    if (end < startWindowMs || start > endWindowMs) continue
+                    val eventId = extractEventId(cursor, eventIdCol, dataCol)
+                    val title = if (titleCol >= 0) cursor.getString(titleCol) ?: "No Title" else "No Title"
+                    val desc = if (descCol >= 0) cursor.getString(descCol) else null
+                    map.getOrPut(chId) { mutableListOf() }
+                        .add(ProgramInfo(eventId, chId, title, desc, start, end))
                 }
             }
         } catch (e: Exception) {
             Log.d(TAG, "Bulk Programs.CONTENT_URI query unavailable, falling back to per-channel queries: ${e.message}")
         }
-        }
 
         if (map.isNotEmpty()) {
+            map.values.forEach { it.sortBy { p -> p.startTimeMs } }
             Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}): ${map.size} channels, ${map.values.sumOf { it.size }} programs")
-            Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
-        return map
+            return map
         }
 
         val channelIds = targetChannelIds?.takeIf { it.isNotEmpty() } ?: mutableListOf<Long>().also { list ->
