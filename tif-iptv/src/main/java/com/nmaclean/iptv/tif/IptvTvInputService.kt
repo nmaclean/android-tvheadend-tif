@@ -47,11 +47,19 @@ class IptvTvInputService : TvInputService() {
         private fun getOrCreatePlayer(): ExoPlayer {
             val existing = player
             if (existing != null) return existing
+            val renderersFactory = androidx.media3.exoplayer.DefaultRenderersFactory(baseContext)
+                .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                .setEnableDecoderFallback(true)
+            val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(2_500, 15_000, 1_000, 2_000)
+                .build()
             val extractorsFactory = DefaultExtractorsFactory().setTsExtractorFlags(
-                DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
+                DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or
+                    DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
             )
             val mediaSourceFactory = DefaultMediaSourceFactory(baseContext, extractorsFactory)
-            val newPlayer = ExoPlayer.Builder(baseContext)
+            val newPlayer = ExoPlayer.Builder(baseContext, renderersFactory)
+                .setLoadControl(loadControl)
                 .setMediaSourceFactory(mediaSourceFactory)
                 .build()
                 .apply {
