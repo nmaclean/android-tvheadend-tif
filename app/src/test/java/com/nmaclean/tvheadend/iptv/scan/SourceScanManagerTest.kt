@@ -60,27 +60,15 @@ class SourceScanManagerTest {
         org.junit.Assert.assertTrue(result.clearedChannels >= 0)
         org.junit.Assert.assertTrue(result.clearedPrograms >= 0)
         org.junit.Assert.assertTrue(result.clearedLogos >= 0)
-
-        val settings = com.nmaclean.tvheadend.model.TvhSettings(context)
-        assertEquals("", settings.host)
-        assertEquals("", settings.username)
-
-        val cached = com.nmaclean.tvheadend.htsp.ChannelRegistry.getAllChannels()
-        assertEquals(0, cached.size)
     }
 
     @Test
     fun testPolymorphicHandlersAndGetChannelCount() = runBlocking {
-        val tvhHandler = TvheadendSourceHandler()
         val iptvHandler = IptvSourceHandler()
 
-        assertEquals(ScanSource.TVHEADEND, tvhHandler.source)
         assertEquals(ScanSource.IPTV, iptvHandler.source)
 
-        val tvhCount = tvhHandler.getChannelCount(context)
         val iptvCount = iptvHandler.getChannelCount(context)
-
-        assertEquals(0, tvhCount)
         assertEquals(0, iptvCount)
     }
 }

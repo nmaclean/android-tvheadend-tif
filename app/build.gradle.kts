@@ -69,6 +69,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":tif-iptv"))
     // AndroidX TV Frameworks & Core UI
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.preference:preference-ktx:1.2.1")
