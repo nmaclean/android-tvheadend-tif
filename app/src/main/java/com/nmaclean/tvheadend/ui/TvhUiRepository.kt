@@ -269,6 +269,7 @@ object TvhUiRepository {
         } catch (e: Exception) {
             Log.w(TAG, "Failed querying TvContract.Channels: ${e.message}")
         }
+        Log.i(TAG, "queryChannelsFromTvProvider: ${result.size} channels, inputs=${result.groupBy { it.inputId }.mapValues { it.value.size }}")
         return result.sortedWith(compareBy({ it.number }, { it.name }))
     }
 
