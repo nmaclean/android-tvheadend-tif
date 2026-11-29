@@ -352,6 +352,7 @@ object TifUiRepository {
         }
         val now = System.currentTimeMillis()
         if (!forceRefresh && cachedGuidePrograms.isNotEmpty() && (now - cachedGuideAtMs) < EPG_CACHE_TTL_MS) {
+            Log.i(TAG, "loadGuideWindow: returning cached (${cachedGuidePrograms.size} channels)")
             return@withContext cachedGuidePrograms
         }
         val rawByDbId = EpgRepository.getAllProgramsInWindow(context, windowStartMs, windowEndMs)

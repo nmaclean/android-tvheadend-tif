@@ -180,7 +180,8 @@ class MainActivity : ComponentActivity() {
                     this@MainActivity,
                     channels,
                     windowStartMs,
-                    windowStartMs + 12 * 60 * 60_000L
+                    windowStartMs + 12 * 60 * 60_000L,
+                    forceRefresh = true
                 )
             }
         }

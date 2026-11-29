@@ -1066,7 +1066,8 @@ class TvPlayerActivity : FragmentActivity() {
                     this@TvPlayerActivity,
                     channels,
                     startMs,
-                    startMs + 12 * 60 * 60_000L
+                    startMs + 12 * 60 * 60_000L,
+                    forceRefresh = true
                 )
                 withContext(Dispatchers.Main) {
                     guideChannelsState.value = channels
