@@ -164,8 +164,20 @@ class IptvTvInputService : TvInputService() {
             Log.i(TAG, "IPTV ExoPlayer tracks: $summary")
         }
 
+        private var recoveryAttempts = 0
+
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             Log.e(TAG, "IPTV ExoPlayer error: ${error.message}", error)
+            val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
+            if (isCodecReinit && recoveryAttempts < 3) {
+                recoveryAttempts++
+                Log.w(TAG, "Recovering IPTV playback from mid-stream track/codec change (attempt $recoveryAttempts)")
+                player?.let { p ->
+                    p.prepare()
+                    p.playWhenReady = true
+                }
+                return
+            }
             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
         }
     }
