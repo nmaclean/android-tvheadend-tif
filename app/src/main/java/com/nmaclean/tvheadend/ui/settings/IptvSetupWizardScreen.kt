@@ -180,7 +180,7 @@ fun IptvSetupWizardScreen(
                                     text = step.title,
                                     fontSize = 12.sp,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isActive) Color(0xFF0B0E14) else MidnightCyanTokens.TextPrimary
+                                    color = if (isActive) MidnightCyanTokens.PillSelectedText else MidnightCyanTokens.TextPrimary
                                 )
                             }
                         }
@@ -325,7 +325,7 @@ private fun StepChooseSource(
                         onClick = { onSelectMode(M3uSourceMode.LAN_SERVER) },
                         colors = ButtonDefaults.buttonColors(containerColor = MidnightCyanTokens.CyanAccent)
                     ) {
-                        Text("Use LAN Server", color = Color(0xFF0B0E14), fontWeight = FontWeight.Bold)
+                        Text("Use LAN Server", color = MidnightCyanTokens.PillSelectedText, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -478,7 +478,7 @@ private fun StepConfigureSource(
                             .focusRequester(focusRequester),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MidnightCyanTokens.CyanAccent,
-                            unfocusedBorderColor = Color(0xFF334155)
+                            unfocusedBorderColor = MidnightCyanTokens.DividerSubtle
                         )
                     )
                 }
@@ -497,7 +497,7 @@ private fun StepConfigureSource(
                     .onFocusChanged { isNextBtnFocused = it.isFocused }
                     .focusCyanBorder(isNextBtnFocused)
             ) {
-                Text("Next: Scan Channels >", color = Color(0xFF0B0E14), fontWeight = FontWeight.Bold)
+                Text("Next: Scan Channels >", color = MidnightCyanTokens.PillSelectedText, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -573,7 +573,7 @@ private fun StepScanChannels(
                             .onFocusChanged { isScanBtnFocused = it.isFocused }
                             .focusCyanBorder(isScanBtnFocused)
                     ) {
-                        Text("Start Channel Scan", color = Color(0xFF0B0E14), fontWeight = FontWeight.Bold)
+                        Text("Start Channel Scan", color = MidnightCyanTokens.PillSelectedText, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -630,7 +630,7 @@ private fun StepEpgConfig(
                         .focusRequester(focusRequester),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MidnightCyanTokens.CyanAccent,
-                        unfocusedBorderColor = Color(0xFF334155)
+                        unfocusedBorderColor = MidnightCyanTokens.DividerSubtle
                     )
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -650,7 +650,7 @@ private fun StepEpgConfig(
                     .onFocusChanged { isFinishBtnFocused = it.isFocused }
                     .focusCyanBorder(isFinishBtnFocused)
             ) {
-                Text("Finish Setup >", color = Color(0xFF0B0E14), fontWeight = FontWeight.Bold)
+                Text("Finish Setup >", color = MidnightCyanTokens.PillSelectedText, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -700,9 +700,9 @@ private fun StepComplete(
                     .onFocusChanged { isWatchTvFocused = it.isFocused }
                     .focusCyanBorder(isWatchTvFocused)
             ) {
-                Icon(imageVector = Icons.Outlined.LiveTv, contentDescription = "Watch", tint = Color(0xFF0B0E14))
+                Icon(imageVector = Icons.Outlined.LiveTv, contentDescription = "Watch", tint = MidnightCyanTokens.PillSelectedText)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Watch Live TV", color = Color(0xFF0B0E14), fontWeight = FontWeight.Bold)
+                Text("Watch Live TV", color = MidnightCyanTokens.PillSelectedText, fontWeight = FontWeight.Bold)
             }
 
             var isExitFocused by remember { mutableStateOf(false) }
