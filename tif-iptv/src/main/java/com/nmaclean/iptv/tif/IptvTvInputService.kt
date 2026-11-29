@@ -99,6 +99,7 @@ class IptvTvInputService : TvInputService() {
                 notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
                 return false
             }
+            Log.i(TAG, "IPTV resolved stream url=${resolved.streamUrl}")
 
             val p = getOrCreatePlayer()
             p.stop()
