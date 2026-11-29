@@ -63,6 +63,7 @@ enum class TvhNavDestination(val label: String, val icon: ImageVector) {
 fun TvhNavigationRail(
     selectedDestination: TvhNavDestination,
     onSelectDestination: (TvhNavDestination) -> Unit,
+    hasChannels: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     var railHasFocus by remember { mutableStateOf(false) }
@@ -86,12 +87,17 @@ fun TvhNavigationRail(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
         ) {
-            listOf(
-                TvhNavDestination.SEARCH,
-                TvhNavDestination.LIVE_TV,
-                TvhNavDestination.GUIDE,
-                TvhNavDestination.RECORDINGS
-            ).forEach { destination ->
+            val topDestinations = if (hasChannels) {
+                listOf(
+                    TvhNavDestination.SEARCH,
+                    TvhNavDestination.LIVE_TV,
+                    TvhNavDestination.GUIDE,
+                    TvhNavDestination.RECORDINGS
+                )
+            } else {
+                listOf(TvhNavDestination.SEARCH)
+            }
+            topDestinations.forEach { destination ->
                 RailNavItem(
                     destination = destination,
                     selected = selectedDestination == destination,

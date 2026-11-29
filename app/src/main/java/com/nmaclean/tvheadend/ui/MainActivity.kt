@@ -204,6 +204,7 @@ class MainActivity : ComponentActivity() {
         ) {
             TvhNavigationRail(
                 selectedDestination = selectedDestination,
+                hasChannels = channels.isNotEmpty(),
                 onSelectDestination = { dest ->
                     if (dest == TvhNavDestination.SETTINGS) {
                         onOpenSettings()
