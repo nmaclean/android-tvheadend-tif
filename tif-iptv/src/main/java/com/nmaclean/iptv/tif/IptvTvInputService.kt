@@ -203,6 +203,7 @@ class IptvTvInputService : TvInputService() {
                 }
                 Player.STATE_BUFFERING -> {
                     if (hasReachedReadyState) {
+                        notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
                         cancelBufferingWatchdog()
                         val r = Runnable {
                             if (player?.playbackState == Player.STATE_BUFFERING) {
@@ -258,6 +259,15 @@ class IptvTvInputService : TvInputService() {
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             Log.e(TAG, "IPTV ExoPlayer error: ${error.message}", error)
+            if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                Log.w(TAG, "IPTV behind live window; seeking to default position and re-preparing")
+                player?.let { p ->
+                    p.seekToDefaultPosition()
+                    p.prepare()
+                    p.playWhenReady = true
+                }
+                return
+            }
             val url = currentStreamUrl
             if (!matroskaFallbackAttempted && url != null && url.contains("profile=pass")) {
                 matroskaFallbackAttempted = true
