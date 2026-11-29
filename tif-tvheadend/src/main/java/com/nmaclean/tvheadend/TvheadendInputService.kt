@@ -680,9 +680,9 @@ class TvheadendInputService : TvInputService() {
                 Player.STATE_BUFFERING -> "STATE_BUFFERING"
                 Player.STATE_READY -> "STATE_READY"
                 Player.STATE_ENDED -> "STATE_ENDED"
-                else -> "UNKNOWN ($playbackState)"
+                else -> "UNKNOWN"
             }
-            Log.i(TAG, "ExoPlayer playback state changed: $stateStr ($playbackState)")
+            Log.i(TAG, "TEMP_DEBUG: TvheadendInputService state=$stateStr ($playbackState) uri=$currentUri")
 
             if (playbackState == Player.STATE_BUFFERING) {
                 if (hasReachedReadyState) {
