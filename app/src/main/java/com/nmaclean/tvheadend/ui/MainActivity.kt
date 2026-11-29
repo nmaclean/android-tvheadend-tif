@@ -33,10 +33,7 @@ import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhRecording
 import com.nmaclean.tvheadend.model.TvhSeriesRule
 import com.nmaclean.tvheadend.model.TvhSettings
-import com.nmaclean.tvheadend.sync.DvrRepository
-import com.nmaclean.tvheadend.sync.EpgRepository
-import com.nmaclean.tvheadend.sync.TvhSyncManager
-import com.nmaclean.tvheadend.sync.TvhSyncWorker
+
 import com.nmaclean.tvheadend.ui.components.ProgramDetailsModal
 import com.nmaclean.tvheadend.ui.components.TvhActionModal
 import com.nmaclean.tvheadend.ui.components.TvhModalAction
@@ -47,6 +44,7 @@ import com.nmaclean.tvheadend.ui.screens.LiveTvScreen
 import com.nmaclean.tvheadend.ui.screens.RecordingsScreen
 import com.nmaclean.tvheadend.ui.screens.SearchScreen
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
+import com.nmaclean.tvheadend.sync.EpgRepository
 import com.nmaclean.tvheadend.ui.theme.TvTheme
 import kotlinx.coroutines.launch
 
@@ -73,11 +71,9 @@ class MainActivity : ComponentActivity() {
         val settings = TvhSettings(this)
         if (!settings.isFirstInstallCleanupDone) {
             settings.isFirstInstallCleanupDone = true
-            TvhSyncManager.clearAllChannelsAndPrograms(this)
         }
 
         com.nmaclean.tvheadend.ui.theme.ThemeRepository.init(this)
-        TvhSyncWorker.schedulePeriodicSync(this)
 
         setContent {
             val activePalette by com.nmaclean.tvheadend.ui.theme.ThemeRepository.palette.collectAsState()
@@ -118,11 +114,11 @@ class MainActivity : ComponentActivity() {
         var currentEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
         var guidePrograms by remember { mutableStateOf<Map<Long, List<EpgRepository.ProgramInfo>>>(emptyMap()) }
         val recordings by TifRecordingRepository.recordings.collectAsState()
-        val seriesRules by DvrRepository.seriesRules.collectAsState()
-        val scheduledEventIds by DvrRepository.scheduledEventIds.collectAsState()
-        val seriesTitles by DvrRepository.seriesTitles.collectAsState()
-        val isLoadingDvr by DvrRepository.isLoading.collectAsState()
-        val dvrError by DvrRepository.errorMessage.collectAsState()
+        val seriesRules = emptyList<TvhSeriesRule>()
+        val scheduledEventIds = emptySet<Long>()
+        val seriesTitles = emptySet<String>()
+        val isLoadingDvr = false
+        val dvrError: String? = null
         var isLoadingChannels by remember { mutableStateOf(true) }
         var windowStartMs by remember { mutableLongStateOf(System.currentTimeMillis() - 30 * 60_000L) }
         var selectedProgramModal by remember { mutableStateOf<Pair<TvhChannel, EpgRepository.ProgramInfo>?>(null) }
@@ -279,24 +275,7 @@ class MainActivity : ComponentActivity() {
                     val (ch, prog) = modalPair
                     val now = System.currentTimeMillis()
                     val isLiveNow = now in prog.startTimeMs..prog.endTimeMs
-                    val htspChId = produceState(
-                        initialValue = ch.uuid.toLongOrNull() ?: 0L,
-                        key1 = ch.id,
-                        key2 = ch.uuid
-                    ) {
-                        if (value <= 0L) {
-                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                DvrRepository.resolveHtspChannelId(this@MainActivity, ch)
-                            }
-                        }
-                    }.value
-                    val existing = DvrRepository.findActiveRecording(
-                        eventId = prog.eventId,
-                        channelId = htspChId,
-                        title = prog.title,
-                        startTimeMs = prog.startTimeMs
-                    )
-                    val isScheduled = existing != null || (prog.eventId > 0L && prog.eventId in scheduledEventIds)
+                    val isScheduled = prog.eventId > 0L && prog.eventId in scheduledEventIds
                     val hasSeries = prog.title.trim().lowercase() in seriesTitles
                     ProgramDetailsModal(
                         channel = ch,
@@ -309,31 +288,10 @@ class MainActivity : ComponentActivity() {
                             onTuneChannel(ch)
                         },
                         onToggleRecordEpisode = {
-                            scope.launch {
-                                val currentExisting = DvrRepository.findActiveRecording(
-                                    eventId = prog.eventId,
-                                    channelId = htspChId,
-                                    title = prog.title,
-                                    startTimeMs = prog.startTimeMs
-                                )
-                                val ok = if (currentExisting != null) {
-                                    DvrRepository.cancelTimer(this@MainActivity, currentExisting.id)
-                                } else {
-                                    TifRecordingRepository.startRecording(this@MainActivity, ch.inputId, ch.id)
-                                    true
-                                }
-                                if (!ok) {
-                                    Toast.makeText(this@MainActivity, "DVR action failed", Toast.LENGTH_SHORT).show()
-                                }
-                            }
+                            TifRecordingRepository.startRecording(this@MainActivity, ch.inputId, ch.id)
                         },
                         onScheduleSeries = {
-                            scope.launch {
-                                val ok = DvrRepository.scheduleSeries(this@MainActivity, prog.title, htspChId)
-                                if (!ok) {
-                                    Toast.makeText(this@MainActivity, "Could not add series rule", Toast.LENGTH_SHORT).show()
-                                }
-                            }
+                            Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                         },
                         onDismiss = { selectedProgramModal = null }
                     )
@@ -343,7 +301,7 @@ class MainActivity : ComponentActivity() {
                 if (recModal != null) {
                     val resumePosMs = maxOf(
                         recModal.resumePositionMs,
-                        DvrRepository.getResumePosition(this@MainActivity, recModal.id)
+                        TifRecordingRepository.getResumePosition(this@MainActivity, recModal.id)
                     )
                     val hasResume = resumePosMs > 5_000L
                     val resumeTotalSec = resumePosMs / 1000L
@@ -435,12 +393,7 @@ class MainActivity : ComponentActivity() {
                                 selected = true,
                                 onClick = {
                                     selectedCancelModal = null
-                                    scope.launch {
-                                        val ok = DvrRepository.cancelTimer(this@MainActivity, cancelModal.id)
-                                        if (!ok) {
-                                            Toast.makeText(this@MainActivity, "Failed to cancel timer", Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
+                                    Toast.makeText(this@MainActivity, "Scheduled timers are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                 }
                             ),
                             TvhModalAction(
@@ -465,24 +418,14 @@ class MainActivity : ComponentActivity() {
                                 selected = true,
                                 onClick = {
                                     selectedSeriesModal = null
-                                    scope.launch {
-                                        val ok = DvrRepository.toggleSeriesRule(this@MainActivity, seriesModal)
-                                        if (!ok) {
-                                            Toast.makeText(this@MainActivity, "Failed to update rule", Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
+                                    Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                 }
                             ),
                             TvhModalAction(
                                 label = "Delete Rule",
                                 onClick = {
                                     selectedSeriesModal = null
-                                    scope.launch {
-                                        val ok = DvrRepository.deleteSeriesRule(this@MainActivity, seriesModal.id)
-                                        if (!ok) {
-                                            Toast.makeText(this@MainActivity, "Failed to remove rule", Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
+                                    Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                 }
                             ),
                             TvhModalAction(
@@ -541,16 +484,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             .setNeutralButton("Record Series") { _, _ ->
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    val htspChId = DvrRepository.resolveHtspChannelId(this@MainActivity, channel)
-                    val ok = DvrRepository.scheduleSeries(this@MainActivity, program.title, htspChId)
-                    Toast.makeText(
-                        this@MainActivity,
-                        if (ok) "Added series rule for '${program.title}'" else "Could not add series rule",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    if (ok) onRefresh()
-                }
+                Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Tune Live") { _, _ ->
                 launchPlayerForChannel(channel)
@@ -591,15 +525,7 @@ class MainActivity : ComponentActivity() {
             .setTitle("Cancel Scheduled Recording?")
             .setMessage("${rec.title} (${rec.channelName})")
             .setPositiveButton("Cancel Timer") { _, _ ->
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    val ok = DvrRepository.cancelTimer(this@MainActivity, rec.id)
-                    Toast.makeText(
-                        this@MainActivity,
-                        if (ok) "Cancelled '${rec.title}'" else "Failed to cancel timer",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    if (ok) onRefresh()
-                }
+                Toast.makeText(this@MainActivity, "Scheduled timers are not supported in TIF mode", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Keep", null)
             .show()
@@ -610,26 +536,10 @@ class MainActivity : ComponentActivity() {
             .setTitle(rule.title)
             .setMessage("${rule.channelName} • ${if (rule.enabled) "Active" else "Paused"}")
             .setPositiveButton(if (rule.enabled) "Pause Rule" else "Enable Rule") { _, _ ->
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    val ok = DvrRepository.toggleSeriesRule(this@MainActivity, rule)
-                    Toast.makeText(
-                        this@MainActivity,
-                        if (ok) "Updated '${rule.title}'" else "Failed to update rule",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    if (ok) onRefresh()
-                }
+                Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Delete Rule") { _, _ ->
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                    val ok = DvrRepository.deleteSeriesRule(this@MainActivity, rule.id)
-                    Toast.makeText(
-                        this@MainActivity,
-                        if (ok) "Removed rule '${rule.title}'" else "Failed to remove rule",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    if (ok) onRefresh()
-                }
+                Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton("Close", null)
             .show()

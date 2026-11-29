@@ -31,8 +31,6 @@ import androidx.fragment.app.DialogFragment
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.tvheadend.R
 import com.nmaclean.tvheadend.TvheadendInputService
-import com.nmaclean.tvheadend.htsp.ChannelRegistry
-import com.nmaclean.tvheadend.htsp.HtspClient
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhSettings
 import com.nmaclean.tvheadend.sync.EpgRepository
@@ -327,11 +325,7 @@ class EpgTimelineOverlayFragment : DialogFragment() {
 
         CoroutineScope(Dispatchers.IO).launch {
             val resolver = ctx.contentResolver
-            val cachedChannels = ChannelRegistry.getAllChannels()
-
-            val loadedChannels = if (cachedChannels.isNotEmpty()) {
-                cachedChannels.sortedWith(compareBy({ it.number }, { it.name }))
-            } else {
+            val loadedChannels = run {
                 val tifInputId = TvContract.buildInputId(ComponentName(ctx, TvheadendInputService::class.java))
                 val queryChannels = mutableListOf<TvhChannel>()
 
@@ -374,29 +368,9 @@ class EpgTimelineOverlayFragment : DialogFragment() {
                     Log.e("EpgTimeline", "Error querying TvContract.Channels", e)
                 }
 
-                if (queryChannels.isEmpty()) {
-                    val settings = TvhSettings(ctx)
-                    if (settings.host.isNotEmpty()) {
-                        try {
-                            val fetched = HtspClient(settings.host, settings.htspPort).use { client ->
-                                if (client.connect(settings.username, settings.password)) {
-                                    client.fetchChannels()
-                                } else emptyList()
-                            }
-                            queryChannels.addAll(fetched)
-                        } catch (e: Exception) {
-                            Log.e("EpgTimeline", "Error in HTSP fallback", e)
-                        }
-                    }
-                }
-
                 queryChannels.distinctBy {
                     if (it.uuid.isNotEmpty()) it.uuid else if (it.number > 0) "num_${it.number}" else "name_${it.name}"
                 }.sortedWith(compareBy({ it.number }, { it.name }))
-            }
-
-            if (loadedChannels.isNotEmpty()) {
-                ChannelRegistry.updateChannels(loadedChannels)
             }
 
             // Single bulk query for all programs in the 12-hour window

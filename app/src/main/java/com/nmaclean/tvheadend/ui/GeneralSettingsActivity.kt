@@ -40,7 +40,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.nmaclean.tvheadend.model.TvhSettings
-import com.nmaclean.tvheadend.sync.TvhSyncManager
 import com.nmaclean.tvheadend.ui.theme.MidnightCyanTokens
 import com.nmaclean.tvheadend.ui.theme.TvClockHeader
 import com.nmaclean.tvheadend.ui.theme.TvTheme
@@ -76,24 +75,6 @@ class GeneralSettingsActivity : FragmentActivity() {
                         val next = !settings.isStreamingDebugEnabled
                         settings.isStreamingDebugEnabled = next
                         refreshTick.intValue++
-                    },
-                    onSyncNow = {
-                        if (!isSyncing.value) {
-                            isSyncing.value = true
-                            thread {
-                                val result = TvhSyncManager.performSync(this)
-                                runOnUiThread {
-                                    isSyncing.value = false
-                                    if (!result.success) {
-                                        Toast.makeText(
-                                            this,
-                                            "Sync failed: ${result.error}",
-                                            Toast.LENGTH_LONG
-                                        ).show()
-                                    }
-                                }
-                            }
-                        }
                     }
                 )
             }
@@ -108,8 +89,7 @@ private fun GeneralSettingsScreen(
     tick: Int,
     isSyncing: Boolean,
     settings: TvhSettings,
-    onToggleDebug: () -> Unit,
-    onSyncNow: () -> Unit
+    onToggleDebug: () -> Unit
 ) {
     val debugOn = remember(tick) { settings.isStreamingDebugEnabled }
 

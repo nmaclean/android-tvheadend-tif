@@ -58,11 +58,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.nmaclean.tvheadend.R
 import com.nmaclean.tvheadend.TvheadendInputService
-import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.model.TvhRecordingStatus
 import com.nmaclean.tvheadend.model.TvhSettings
-import com.nmaclean.tvheadend.sync.DvrRepository
 import com.nmaclean.tvheadend.sync.EpgRepository
 import com.nmaclean.tvheadend.ui.components.PlayerOsdOverlay
 import com.nmaclean.tvheadend.ui.components.ProgramDetailsModal
@@ -245,35 +243,8 @@ class TvPlayerActivity : FragmentActivity() {
             TvTheme {
                 val allRecordings = TifRecordingRepository.recordings.collectAsState()
                 val currentChannel = osdChannelState.value ?: channelList.getOrNull(currentChannelIndex)
-                val currentHtspChId = produceState(
-                    initialValue = currentChannel?.uuid?.toLongOrNull() ?: 0L,
-                    key1 = currentChannel?.id,
-                    key2 = currentChannel?.uuid
-                ) {
-                    val ch = currentChannel
-                    if (ch != null && value <= 0L) {
-                        value = withContext(Dispatchers.IO) {
-                            DvrRepository.resolveHtspChannelId(this@TvPlayerActivity, ch)
-                        }
-                    }
-                }.value
-                val activeChannelRecording = remember(allRecordings.value, currentHtspChId, osdCurrentEpgState.value) {
-                    if (currentHtspChId <= 0L) {
-                        null
-                    } else {
-                        allRecordings.value.firstOrNull { rec ->
-                            rec.channelId == currentHtspChId && rec.status == TvhRecordingStatus.RECORDING
-                        } ?: osdCurrentEpgState.value?.currentProgram?.let { prog ->
-                            DvrRepository.findActiveRecording(
-                                eventId = prog.eventId,
-                                channelId = currentHtspChId,
-                                title = prog.title,
-                                startTimeMs = prog.startTimeMs
-                            )
-                        }
-                    }
-                }
-                val isCurrentChannelRecording = activeChannelRecording != null
+                val activeChannelRecording: com.nmaclean.tvheadend.model.TvhRecording? = null
+                val isCurrentChannelRecording = false
 
                 LaunchedEffect(Unit) {
                     TifRecordingRepository.refresh(this@TvPlayerActivity)
@@ -375,8 +346,8 @@ class TvPlayerActivity : FragmentActivity() {
                                 } catch (_: Exception) {}
                             }
                         }
-                        val scheduledIds = DvrRepository.scheduledEventIds.collectAsState()
-                        val seriesTitles = DvrRepository.seriesTitles.collectAsState()
+                        val scheduledIds = emptySet<Long>()
+                        val seriesTitles = emptySet<String>()
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -388,8 +359,8 @@ class TvPlayerActivity : FragmentActivity() {
                                 guidePrograms = guideProgramsState.value,
                                 windowStartMs = guideWindowStartState.longValue,
                                 initialChannelId = osdChannelState.value?.id ?: channelList.getOrNull(currentChannelIndex)?.id,
-                                scheduledEventIds = scheduledIds.value,
-                                seriesTitles = seriesTitles.value,
+                                scheduledEventIds = scheduledIds,
+                                seriesTitles = seriesTitles,
                                 onTuneChannel = { selectedChannel ->
                                     epgChannelSelected = true
                                     guideProgramModalState.value = null
@@ -407,15 +378,8 @@ class TvPlayerActivity : FragmentActivity() {
                                 val (ch, prog) = modalPair
                                 val now = System.currentTimeMillis()
                                 val isLiveNow = now in prog.startTimeMs..prog.endTimeMs
-                                val htspChId = DvrRepository.resolveHtspChannelId(this@TvPlayerActivity, ch)
-                                val existing = DvrRepository.findActiveRecording(
-                                    eventId = prog.eventId,
-                                    channelId = htspChId,
-                                    title = prog.title,
-                                    startTimeMs = prog.startTimeMs
-                                )
-                                val isScheduled = existing != null || (prog.eventId > 0L && prog.eventId in scheduledIds.value)
-                                val hasSeries = prog.title.trim().lowercase() in seriesTitles.value
+                                val isScheduled = prog.eventId > 0L && prog.eventId in scheduledIds
+                                val hasSeries = prog.title.trim().lowercase() in seriesTitles
                                 ProgramDetailsModal(
                                     channel = ch,
                                     program = prog,
@@ -429,31 +393,10 @@ class TvPlayerActivity : FragmentActivity() {
                                         tuneToSelectedChannel(ch)
                                     },
                                     onToggleRecordEpisode = {
-                                        CoroutineScope(Dispatchers.Main).launch {
-                                            val currentExisting = DvrRepository.findActiveRecording(
-                                                eventId = prog.eventId,
-                                                channelId = htspChId,
-                                                title = prog.title,
-                                                startTimeMs = prog.startTimeMs
-                                            )
-                                            val ok = if (currentExisting != null) {
-                                                DvrRepository.cancelTimer(this@TvPlayerActivity, currentExisting.id)
-                                            } else {
-                                                TifRecordingRepository.startRecording(this@TvPlayerActivity, ch.inputId, ch.id)
-                                                true
-                                            }
-                                            if (!ok) {
-                                                Toast.makeText(this@TvPlayerActivity, "DVR action failed", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
+                                        TifRecordingRepository.startRecording(this@TvPlayerActivity, ch.inputId, ch.id)
                                     },
                                     onScheduleSeries = {
-                                        CoroutineScope(Dispatchers.Main).launch {
-                                            val ok = DvrRepository.scheduleSeries(this@TvPlayerActivity, prog.title, htspChId)
-                                            if (!ok) {
-                                                Toast.makeText(this@TvPlayerActivity, "Could not add series rule", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
+                                        Toast.makeText(this@TvPlayerActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                     },
                                     onDismiss = { guideProgramModalState.value = null }
                                 )
@@ -597,7 +540,7 @@ class TvPlayerActivity : FragmentActivity() {
         initialNum: Int,
         openEpg: Boolean = false
     ) {
-        val cachedChannels = ChannelRegistry.getAllChannels()
+        val cachedChannels = TifUiRepository.getCachedChannels()
         if (cachedChannels.isNotEmpty()) {
             val mappedCached = cachedChannels.map { ch ->
                 if (ch.icon.isBlank() && ch.id > 0L) {
@@ -668,7 +611,6 @@ class TvPlayerActivity : FragmentActivity() {
                 }.sortedWith(compareBy({ it.number }, { it.name }))
 
                 if (uniqueChannels.isNotEmpty()) {
-                    ChannelRegistry.updateChannels(uniqueChannels)
                 }
 
                 withContext(Dispatchers.Main) {
@@ -1093,13 +1035,7 @@ class TvPlayerActivity : FragmentActivity() {
                 }
             }
             .setNeutralButton("Record Series") { _, _ ->
-                CoroutineScope(Dispatchers.Main).launch {
-                    val htspChId = com.nmaclean.tvheadend.sync.DvrRepository.resolveHtspChannelId(this@TvPlayerActivity, channel)
-                    val ok = com.nmaclean.tvheadend.sync.DvrRepository.scheduleSeries(this@TvPlayerActivity, program.title, htspChId)
-                    if (!ok) {
-                        Toast.makeText(this@TvPlayerActivity, "Could not add series rule", Toast.LENGTH_SHORT).show()
-                    }
-                }
+                Toast.makeText(this@TvPlayerActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Tune Live") { _, _ ->
                 guideOverlayVisibleState.value = false
@@ -1264,11 +1200,7 @@ class TvPlayerActivity : FragmentActivity() {
             }
             KeyEvent.KEYCODE_MEDIA_RECORD -> {
                 val ch = osdChannelState.value ?: channelList.getOrNull(currentChannelIndex)
-                val htspChId = ch?.let { DvrRepository.resolveHtspChannelId(this, it) } ?: 0L
-                val existing = DvrRepository.recordings.value.firstOrNull {
-                    it.channelId == htspChId && it.status == TvhRecordingStatus.RECORDING
-                }
-                toggleChannelRecording(ch, existing)
+                toggleChannelRecording(ch, null)
                 return true
             }
             KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_DPAD_RIGHT -> {
@@ -1286,7 +1218,7 @@ class TvPlayerActivity : FragmentActivity() {
         val target = channel ?: return
         CoroutineScope(Dispatchers.Main).launch {
             val ok = if (existingRecording != null) {
-                DvrRepository.cancelTimer(this@TvPlayerActivity, existingRecording.id)
+                false
             } else {
                 val nowMs = System.currentTimeMillis()
                 val prog = osdCurrentEpgState.value?.currentProgram ?: EpgRepository.ProgramInfo(

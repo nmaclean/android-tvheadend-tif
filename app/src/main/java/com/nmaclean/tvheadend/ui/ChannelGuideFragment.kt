@@ -16,10 +16,8 @@ import androidx.leanback.widget.VerticalGridPresenter
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.tvheadend.R
 import com.nmaclean.tvheadend.SetupActivity
-import com.nmaclean.tvheadend.htsp.ChannelRegistry
 import com.nmaclean.tvheadend.model.TvhChannel
 import com.nmaclean.tvheadend.sync.EpgRepository
-import com.nmaclean.tvheadend.sync.TvhSyncManager
 import com.nmaclean.tvheadend.ui.presenter.ChannelCardData
 import com.nmaclean.tvheadend.ui.presenter.ChannelCardPresenter
 import kotlinx.coroutines.CoroutineScope
@@ -101,13 +99,6 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
     }
 
     private fun loadChannels() {
-        val cached = ChannelRegistry.getAllChannels()
-        if (cached.isNotEmpty()) {
-            val cardItems = cached.map { ch -> ChannelCardData(ch, "Loading program...", null) }
-            mAdapter.clear()
-            cardItems.forEach { mAdapter.add(it) }
-        }
-
         CoroutineScope(Dispatchers.IO).launch {
             val ctx = context ?: return@launch
             val channelList = mutableListOf<TvhChannel>()
@@ -186,24 +177,6 @@ class ChannelGuideFragment : VerticalGridSupportFragment() {
             withContext(Dispatchers.Main) {
                 mAdapter.clear()
                 cardItems.forEach { mAdapter.add(it) }
-            }
-
-            // Background EPG sync check if database has 0 program entries
-            if (programsMap.isEmpty() && uniqueChannels.isNotEmpty()) {
-                try {
-                    TvhSyncManager.performEpgAndLogoSync(ctx)
-                    val updatedProgs = EpgRepository.getAllProgramsInWindow(ctx, nowMs, nowMs + 1000L)
-                    val refreshedCardItems = uniqueChannels.map { ch ->
-                        val progs = updatedProgs[ch.id]
-                        val currentTitle = progs?.firstOrNull { nowMs in it.startTimeMs..it.endTimeMs }?.title
-                            ?: "No Program Information"
-                        ChannelCardData(ch, currentTitle, logoMap[ch.id])
-                    }
-                    withContext(Dispatchers.Main) {
-                        mAdapter.clear()
-                        refreshedCardItems.forEach { mAdapter.add(it) }
-                    }
-                } catch (ignored: Exception) {}
             }
         }
     }
