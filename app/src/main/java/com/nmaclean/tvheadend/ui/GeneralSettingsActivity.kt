@@ -246,13 +246,6 @@ private fun GeneralSettingsScreen(
                     onClick = onToggleDebug
                 )
             }
-            item {
-                SettingsRowItem(
-                    title = "Sync Channels & EPG Now",
-                    summary = if (isSyncing) "Sync in progress..." else "Pull latest channels and EPG schedule from Tvheadend",
-                    onClick = onSyncNow
-                )
-            }
         }
     }
 }
