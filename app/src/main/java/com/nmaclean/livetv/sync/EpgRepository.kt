@@ -165,12 +165,12 @@ object EpgRepository {
      * Blazingly fast parallel windowed query fetching programs across all channels concurrently,
      * using buildProgramsUriForChannel to guarantee 100% compatibility with all TvProviders while executing in milliseconds.
      */
-    fun getAllProgramsInWindow(
+    suspend fun getAllProgramsInWindow(
         context: Context,
         startWindowMs: Long,
         endWindowMs: Long,
         targetChannelIds: List<Long>? = null
-    ): Map<Long, List<ProgramInfo>> {
+    ): Map<Long, List<ProgramInfo>> = kotlinx.coroutines.coroutineScope {
         val map = ConcurrentHashMap<Long, MutableList<ProgramInfo>>()
 
         // Fast path: single windowed query across TvContract.Programs.CONTENT_URI
@@ -229,7 +229,7 @@ object EpgRepository {
         if (map.isNotEmpty()) {
             map.values.forEach { it.sortBy { p -> p.startTimeMs } }
             Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}): ${map.size} channels, ${map.values.sumOf { it.size }} programs")
-            return map
+            return@coroutineScope map
         }
 
         val channelIds = targetChannelIds?.takeIf { it.isNotEmpty() } ?: mutableListOf<Long>().also { list ->
@@ -254,15 +254,17 @@ object EpgRepository {
             }
         }
 
-        for (chId in channelIds) {
-            val progs = getProgramsForChannel(context, chId, startWindowMs, endWindowMs)
-            if (progs.isNotEmpty()) {
-                map[chId] = progs.toMutableList()
+        channelIds.map { chId ->
+            async(Dispatchers.IO) {
+                val progs = getProgramsForChannel(context, chId, startWindowMs, endWindowMs)
+                if (progs.isNotEmpty()) {
+                    map[chId] = progs.toMutableList()
+                }
             }
-        }
+        }.awaitAll()
 
         Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
-        return map
+        map
     }
 
     private fun extractEventId(cursor: android.database.Cursor, eventIdCol: Int, dataCol: Int): Long {
