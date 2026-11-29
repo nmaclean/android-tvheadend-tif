@@ -653,6 +653,14 @@ class TvheadendInputService : TvInputService() {
          *
          * @param playbackState One of [Player.STATE_IDLE], [Player.STATE_BUFFERING], [Player.STATE_READY], or [Player.STATE_ENDED].
          */
+        private val bufferingWatchdogHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        private var bufferingWatchdogRunnable: Runnable? = null
+
+        private fun cancelBufferingWatchdog() {
+            bufferingWatchdogRunnable?.let { bufferingWatchdogHandler.removeCallbacks(it) }
+            bufferingWatchdogRunnable = null
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             val stateStr = when (playbackState) {
                 Player.STATE_IDLE -> "STATE_IDLE"
@@ -663,12 +671,26 @@ class TvheadendInputService : TvInputService() {
             }
             Log.i(TAG, "ExoPlayer playback state changed: $stateStr ($playbackState)")
 
-            if (playbackState == Player.STATE_BUFFERING && settings.isStreamingDebugEnabled) {
+            if (playbackState == Player.STATE_BUFFERING) {
                 if (hasReachedReadyState) {
-                    Log.w(TAG, "TVH_STREAM_DEBUG: [REBUFFERING] ExoPlayer entered STATE_BUFFERING during active playback")
-                } else {
+                    cancelBufferingWatchdog()
+                    val r = Runnable {
+                        val uri = currentUri
+                        if (uri != null && player?.playbackState == Player.STATE_BUFFERING) {
+                            Log.w(TAG, "Mid-stream STATE_BUFFERING >5s; re-tuning $uri")
+                            onTune(uri)
+                        }
+                    }
+                    bufferingWatchdogRunnable = r
+                    bufferingWatchdogHandler.postDelayed(r, 5_000L)
+                    if (settings.isStreamingDebugEnabled) {
+                        Log.w(TAG, "TVH_STREAM_DEBUG: [REBUFFERING] ExoPlayer entered STATE_BUFFERING during active playback")
+                    }
+                } else if (settings.isStreamingDebugEnabled) {
                     Log.i(TAG, "TVH_STREAM_DEBUG: [INITIAL BUFFERING] ExoPlayer buffering for playback start")
                 }
+            } else {
+                cancelBufferingWatchdog()
             }
 
             if (playbackState == Player.STATE_READY) {
