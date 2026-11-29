@@ -29,16 +29,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.media3.common.util.UnstableApi
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhSeriesRule
 import com.nmaclean.livetv.model.TvhSettings
 
 import com.nmaclean.livetv.ui.components.ProgramDetailsModal
-import com.nmaclean.livetv.ui.components.TvhActionModal
-import com.nmaclean.livetv.ui.components.TvhModalAction
-import com.nmaclean.livetv.ui.components.TvhNavDestination
-import com.nmaclean.livetv.ui.components.TvhNavigationRail
+import com.nmaclean.livetv.ui.components.TvActionModal
+import com.nmaclean.livetv.ui.components.TvModalAction
+import com.nmaclean.livetv.ui.components.TvNavDestination
+import com.nmaclean.livetv.ui.components.TvNavigationRail
 import com.nmaclean.livetv.ui.screens.GuideScreen
 import com.nmaclean.livetv.ui.screens.LiveTvScreen
 import com.nmaclean.livetv.ui.screens.RecordingsScreen
@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val shortcutNavTick = mutableIntStateOf(0)
-    private val shortcutDestination = mutableStateOf<TvhNavDestination?>(null)
+    private val shortcutDestination = mutableStateOf<TvNavDestination?>(null)
 
     private val dvrPlayerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -102,15 +102,15 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun TvhLauncherShell(
-        onTuneChannel: (TvhChannel) -> Unit,
+        onTuneChannel: (TvChannel) -> Unit,
         onOpenSettings: () -> Unit,
-        onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo, () -> Unit) -> Unit,
+        onScheduleProgram: (TvChannel, EpgRepository.ProgramInfo, () -> Unit) -> Unit,
         onPlayRecording: (TvhRecording, () -> Unit) -> Unit,
         onCancelScheduled: (TvhRecording, () -> Unit) -> Unit,
         onDeleteSeriesRule: (TvhSeriesRule, () -> Unit) -> Unit
     ) {
-        var selectedDestination by remember { mutableStateOf(TvhNavDestination.LIVE_TV) }
-        var channels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
+        var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
+        var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
         var currentEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
         var guidePrograms by remember { mutableStateOf<Map<Long, List<EpgRepository.ProgramInfo>>>(emptyMap()) }
         val recordings by TifRecordingRepository.recordings.collectAsState()
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
         val dvrError: String? = null
         var isLoadingChannels by remember { mutableStateOf(true) }
         var windowStartMs by remember { mutableLongStateOf(System.currentTimeMillis() - 30 * 60_000L) }
-        var selectedProgramModal by remember { mutableStateOf<Pair<TvhChannel, EpgRepository.ProgramInfo>?>(null) }
+        var selectedProgramModal by remember { mutableStateOf<Pair<TvChannel, EpgRepository.ProgramInfo>?>(null) }
         var selectedRecordingModal by remember { mutableStateOf<TvhRecording?>(null) }
         var selectedCancelModal by remember { mutableStateOf<TvhRecording?>(null) }
         var selectedSeriesModal by remember { mutableStateOf<TvhSeriesRule?>(null) }
@@ -166,14 +166,14 @@ class MainActivity : ComponentActivity() {
             val dest = shortcutDestination.value
             if (shortcutNavTick.intValue > 0 && dest != null) {
                 selectedDestination = dest
-                if (dest == TvhNavDestination.GUIDE) {
+                if (dest == TvNavDestination.GUIDE) {
                     focusGuideTick++
                 }
             }
         }
 
         LaunchedEffect(selectedDestination, channels) {
-            if (selectedDestination == TvhNavDestination.GUIDE && channels.isNotEmpty()) {
+            if (selectedDestination == TvNavDestination.GUIDE && channels.isNotEmpty()) {
                 val now = System.currentTimeMillis()
                 windowStartMs = now - 30 * 60_000L
                 guidePrograms = TifUiRepository.loadGuideWindow(
@@ -187,7 +187,7 @@ class MainActivity : ComponentActivity() {
         }
 
         LaunchedEffect(selectedDestination) {
-            if (selectedDestination == TvhNavDestination.RECORDINGS || selectedDestination == TvhNavDestination.GUIDE) {
+            if (selectedDestination == TvNavDestination.RECORDINGS || selectedDestination == TvNavDestination.GUIDE) {
                 TifRecordingRepository.refresh(this@MainActivity)
             }
         }
@@ -200,16 +200,16 @@ class MainActivity : ComponentActivity() {
             val hasRecordableInputs = remember(channels) {
                 channels.any { TifUiRepository.canRecordInput(this@MainActivity, it.inputId) }
             }
-            TvhNavigationRail(
+            TvNavigationRail(
                 selectedDestination = selectedDestination,
                 hasChannels = channels.isNotEmpty(),
                 hasRecordableInputs = hasRecordableInputs,
                 onSelectDestination = { dest ->
-                    if (dest == TvhNavDestination.SETTINGS) {
+                    if (dest == TvNavDestination.SETTINGS) {
                         onOpenSettings()
                     } else {
                         selectedDestination = dest
-                        if (dest == TvhNavDestination.GUIDE) {
+                        if (dest == TvNavDestination.GUIDE) {
                             focusGuideTick++
                         }
                     }
@@ -218,20 +218,20 @@ class MainActivity : ComponentActivity() {
 
             Box(modifier = Modifier.weight(1f)) {
                 when (selectedDestination) {
-                    TvhNavDestination.SEARCH -> SearchScreen(
+                    TvNavDestination.SEARCH -> SearchScreen(
                         channels = channels,
                         currentEpg = currentEpg,
                         recordings = recordings,
                         onChannelClick = onTuneChannel,
                         onRecordingClick = { rec -> selectedRecordingModal = rec }
                     )
-                    TvhNavDestination.LIVE_TV -> LiveTvScreen(
+                    TvNavDestination.LIVE_TV -> LiveTvScreen(
                         channels = channels,
                         currentEpg = currentEpg,
                         isLoading = isLoadingChannels,
                         onChannelClick = onTuneChannel
                     )
-                    TvhNavDestination.GUIDE -> {
+                    TvNavDestination.GUIDE -> {
                         LaunchedEffect(focusGuideTick, channels.size) {
                             if (focusGuideTick > 0 && channels.isNotEmpty()) {
                                 kotlinx.coroutines.delay(50L)
@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
                             gridFocusRequester = guideGridFocusRequester
                         )
                     }
-                    TvhNavDestination.RECORDINGS -> RecordingsScreen(
+                    TvNavDestination.RECORDINGS -> RecordingsScreen(
                         recordings = recordings,
                         seriesRules = seriesRules,
                         isLoading = isLoadingDvr,
@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity() {
                             selectedSeriesModal = rule
                         }
                     )
-                    TvhNavDestination.SETTINGS -> {
+                    TvNavDestination.SETTINGS -> {
                         // Settings opens InputManagerActivity directly from the rail
                     }
                 }
@@ -319,7 +319,7 @@ class MainActivity : ComponentActivity() {
                     val actions = buildList {
                         if (hasResume) {
                             add(
-                                TvhModalAction(
+                                TvModalAction(
                                     label = "Resume ($resumeLabel)",
                                     selected = true,
                                     onClick = {
@@ -329,7 +329,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             )
                             add(
-                                TvhModalAction(
+                                TvModalAction(
                                     label = "Start Over",
                                     onClick = {
                                         selectedRecordingModal = null
@@ -339,7 +339,7 @@ class MainActivity : ComponentActivity() {
                             )
                         } else {
                             add(
-                                TvhModalAction(
+                                TvModalAction(
                                     label = "Play",
                                     selected = true,
                                     onClick = {
@@ -350,7 +350,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         add(
-                            TvhModalAction(
+                            TvModalAction(
                                 label = "Delete",
                                 onClick = {
                                     selectedRecordingModal = null
@@ -364,14 +364,14 @@ class MainActivity : ComponentActivity() {
                             )
                         )
                         add(
-                            TvhModalAction(
+                            TvModalAction(
                                 label = "Close",
                                 onClick = { selectedRecordingModal = null }
                             )
                         )
                     }
 
-                    TvhActionModal(
+                    TvActionModal(
                         title = recModal.title,
                         subtitle = "${recModal.channelName} • ${recModal.durationMinutes} min",
                         body = recModal.description.ifBlank {
@@ -387,7 +387,7 @@ class MainActivity : ComponentActivity() {
 
                 val cancelModal = selectedCancelModal
                 if (cancelModal != null) {
-                    TvhActionModal(
+                    TvActionModal(
                         title = "Cancel Scheduled Recording?",
                         subtitle = "${cancelModal.title} • ${cancelModal.channelName}",
                         body = TifUiRepository.formatTimeRange(cancelModal.startTimeMs, cancelModal.stopTimeMs),
@@ -395,7 +395,7 @@ class MainActivity : ComponentActivity() {
                         imageUrl = cancelModal.imageUrl.ifBlank { cancelModal.channelIcon },
                         fallbackLabel = cancelModal.channelName,
                         actions = listOf(
-                            TvhModalAction(
+                            TvModalAction(
                                 label = "Cancel Timer",
                                 selected = true,
                                 onClick = {
@@ -403,7 +403,7 @@ class MainActivity : ComponentActivity() {
                                     Toast.makeText(this@MainActivity, "Scheduled timers are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                 }
                             ),
-                            TvhModalAction(
+                            TvModalAction(
                                 label = "Keep",
                                 onClick = { selectedCancelModal = null }
                             )
@@ -414,13 +414,13 @@ class MainActivity : ComponentActivity() {
 
                 val seriesModal = selectedSeriesModal
                 if (seriesModal != null) {
-                    TvhActionModal(
+                    TvActionModal(
                         title = seriesModal.title,
                         subtitle = "${seriesModal.channelName} • ${if (seriesModal.enabled) "Active" else "Paused"}",
                         body = seriesModal.comment.ifBlank { "AutoRec series recording rule" },
                         badgeText = "SERIES RULE",
                         actions = listOf(
-                            TvhModalAction(
+                            TvModalAction(
                                 label = if (seriesModal.enabled) "Pause Rule" else "Enable Rule",
                                 selected = true,
                                 onClick = {
@@ -428,14 +428,14 @@ class MainActivity : ComponentActivity() {
                                     Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                 }
                             ),
-                            TvhModalAction(
+                            TvModalAction(
                                 label = "Delete Rule",
                                 onClick = {
                                     selectedSeriesModal = null
                                     Toast.makeText(this@MainActivity, "Series rules are not supported in TIF mode", Toast.LENGTH_SHORT).show()
                                 }
                             ),
-                            TvhModalAction(
+                            TvModalAction(
                                 label = "Close",
                                 onClick = { selectedSeriesModal = null }
                             )
@@ -459,7 +459,7 @@ class MainActivity : ComponentActivity() {
         dvrPlayerLauncher.launch(playIntent)
     }
 
-    private fun launchPlayerForChannel(channel: TvhChannel) {
+    private fun launchPlayerForChannel(channel: TvChannel) {
         val intent = Intent(this, TvPlayerActivity::class.java).apply {
             putExtra("channel_id", channel.id.toString())
             putExtra("channel_uuid", channel.uuid)
@@ -471,7 +471,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun promptScheduleProgram(
-        channel: TvhChannel,
+        channel: TvChannel,
         program: EpgRepository.ProgramInfo,
         onRefresh: () -> Unit
     ) {
@@ -554,7 +554,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_GUIDE) {
-            shortcutDestination.value = TvhNavDestination.GUIDE
+            shortcutDestination.value = TvNavDestination.GUIDE
             shortcutNavTick.intValue++
             return true
         }

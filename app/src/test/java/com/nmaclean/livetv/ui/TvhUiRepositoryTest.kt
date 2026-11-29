@@ -1,6 +1,6 @@
 package com.nmaclean.livetv.ui
 
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.model.computeWatchedPercent
 import com.nmaclean.livetv.sync.EpgRepository
 import org.junit.Assert.assertEquals
@@ -47,10 +47,10 @@ class TifUiRepositoryTest {
 
     @Test
     fun testFilterChannelsByCategory() {
-        val bbcOne = TvhChannel(1L, "u1", "BBC One HD", 101)
-        val bbcNews = TvhChannel(2L, "u2", "BBC News", 231)
-        val skySports = TvhChannel(3L, "u3", "Sky Sports Main Event", 401)
-        val cbeebies = TvhChannel(4L, "u4", "CBeebies", 202)
+        val bbcOne = TvChannel(1L, "u1", "BBC One HD", 101)
+        val bbcNews = TvChannel(2L, "u2", "BBC News", 231)
+        val skySports = TvChannel(3L, "u3", "Sky Sports Main Event", 401)
+        val cbeebies = TvChannel(4L, "u4", "CBeebies", 202)
         val channels = listOf(bbcOne, bbcNews, skySports, cbeebies)
 
         val epg = mapOf(
@@ -83,8 +83,8 @@ class TifUiRepositoryTest {
 
     @Test
     fun testDeriveCurrentEpgFromWindow() {
-        val ch1 = TvhChannel(1L, "u1", "BBC One", 1)
-        val ch2 = TvhChannel(2L, "u2", "Film4", 14)
+        val ch1 = TvChannel(1L, "u1", "BBC One", 1)
+        val ch2 = TvChannel(2L, "u2", "Film4", 14)
         val now = 1_000_000L
         val curr = EpgRepository.ProgramInfo(10L, 1L, "Current Show", null, now - 10_000L, now + 10_000L)
         val next = EpgRepository.ProgramInfo(11L, 1L, "Next Show", null, now + 10_000L, now + 40_000L)

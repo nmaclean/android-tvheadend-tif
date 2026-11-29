@@ -49,12 +49,12 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvClockHeader
-import com.nmaclean.livetv.ui.theme.TvhPillButton
+import com.nmaclean.livetv.ui.theme.TvPillButton
 import com.nmaclean.livetv.ui.theme.focusCyanBorder
 import kotlinx.coroutines.delay
 
@@ -70,16 +70,16 @@ fun PlayerOsdOverlay(
     isPaused: Boolean = false,
     isRecording: Boolean = false,
     interactionTick: Int,
-    currentChannel: TvhChannel?,
+    currentChannel: TvChannel?,
     currentEpg: EpgRepository.ChannelEpg?,
-    adjacentChannels: List<TvhChannel>,
+    adjacentChannels: List<TvChannel>,
     adjacentEpg: Map<Long, EpgRepository.ChannelEpg>,
     onTimeout: () -> Unit,
     onTogglePause: () -> Unit = {},
     onToggleRecord: () -> Unit = {},
     onGuideClick: () -> Unit,
     onAudioSubtitlesClick: () -> Unit,
-    onQuickZapChannel: (TvhChannel) -> Unit,
+    onQuickZapChannel: (TvChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val guideFocusRequester = remember { FocusRequester() }
@@ -349,25 +349,25 @@ fun PlayerOsdOverlay(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TvhPillButton(
+                        TvPillButton(
                             label = if (isPaused) "Resume" else "Pause",
                             selected = isPaused,
                             onClick = onTogglePause,
                             modifier = pillDownModifier
                         )
-                        TvhPillButton(
+                        TvPillButton(
                             label = if (isRecording) "Recording ✓" else "Record",
                             selected = isRecording,
                             onClick = onToggleRecord,
                             modifier = pillDownModifier
                         )
-                        TvhPillButton(
+                        TvPillButton(
                             label = "Guide",
                             selected = false,
                             onClick = onGuideClick,
                             modifier = pillDownModifier.focusRequester(guideFocusRequester)
                         )
-                        TvhPillButton(
+                        TvPillButton(
                             label = "Audio & Subtitles",
                             selected = false,
                             onClick = onAudioSubtitlesClick,
@@ -428,7 +428,7 @@ fun PlayerOsdOverlay(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun QuickZapCard(
-    channel: TvhChannel,
+    channel: TvChannel,
     programTitle: String,
     progressPercent: Int,
     onClick: () -> Unit,

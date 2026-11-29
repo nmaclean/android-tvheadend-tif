@@ -47,7 +47,7 @@ import androidx.tv.material3.Text
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.focusCyanBorder
 
-enum class TvhNavDestination(val label: String, val icon: ImageVector) {
+enum class TvNavDestination(val label: String, val icon: ImageVector) {
     SEARCH("Search", Icons.Outlined.Search),
     LIVE_TV("Live TV", Icons.Outlined.LiveTv),
     GUIDE("Guide", Icons.Outlined.ViewTimeline),
@@ -60,9 +60,9 @@ enum class TvhNavDestination(val label: String, val icon: ImageVector) {
  * expanding smoothly to 140dp with full labels and glowing cyan pill indicators on D-pad focus.
  */
 @Composable
-fun TvhNavigationRail(
-    selectedDestination: TvhNavDestination,
-    onSelectDestination: (TvhNavDestination) -> Unit,
+fun TvNavigationRail(
+    selectedDestination: TvNavDestination,
+    onSelectDestination: (TvNavDestination) -> Unit,
     hasChannels: Boolean = true,
     hasRecordableInputs: Boolean = true,
     modifier: Modifier = Modifier
@@ -90,10 +90,10 @@ fun TvhNavigationRail(
         ) {
             val topDestinations = if (hasChannels) {
                 buildList {
-                    add(TvhNavDestination.SEARCH)
-                    add(TvhNavDestination.LIVE_TV)
-                    add(TvhNavDestination.GUIDE)
-                    if (hasRecordableInputs) add(TvhNavDestination.RECORDINGS)
+                    add(TvNavDestination.SEARCH)
+                    add(TvNavDestination.LIVE_TV)
+                    add(TvNavDestination.GUIDE)
+                    if (hasRecordableInputs) add(TvNavDestination.RECORDINGS)
                 }
             } else {
                 emptyList()
@@ -109,10 +109,10 @@ fun TvhNavigationRail(
         }
 
         RailNavItem(
-            destination = TvhNavDestination.SETTINGS,
-            selected = selectedDestination == TvhNavDestination.SETTINGS,
+            destination = TvNavDestination.SETTINGS,
+            selected = selectedDestination == TvNavDestination.SETTINGS,
             expanded = railHasFocus,
-            onClick = { onSelectDestination(TvhNavDestination.SETTINGS) }
+            onClick = { onSelectDestination(TvNavDestination.SETTINGS) }
         )
     }
 }
@@ -120,7 +120,7 @@ fun TvhNavigationRail(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun RailNavItem(
-    destination: TvhNavDestination,
+    destination: TvNavDestination,
     selected: Boolean,
     expanded: Boolean,
     onClick: () -> Unit

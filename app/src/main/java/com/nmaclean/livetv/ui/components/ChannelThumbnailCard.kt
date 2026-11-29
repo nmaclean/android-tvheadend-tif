@@ -39,7 +39,7 @@ import com.nmaclean.livetv.ui.theme.focusCyanBorder
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvhMediaCard(
+fun TvMediaCard(
     title: String,
     subtitle: String,
     imageUrl: String,

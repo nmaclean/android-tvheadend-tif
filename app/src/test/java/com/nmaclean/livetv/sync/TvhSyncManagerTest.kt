@@ -28,8 +28,8 @@ class TvhSyncManagerTest {
 
     @Test
     fun testIptvChannelPreservationInChannelRegistry() {
-        val tvhChannel = com.nmaclean.livetv.model.TvhChannel(101L, "254650951", "BBC One", 1, "", "com.nmaclean.tvheadend/.TvheadendInputService")
-        val iptvChannel = com.nmaclean.livetv.model.TvhChannel(202L, "iptv:stream_url", "IPTV Sport", 2, "", "com.nmaclean.tvheadend/.iptv.tif.IptvTvInputService")
+        val tvhChannel = com.nmaclean.livetv.model.TvChannel(101L, "254650951", "BBC One", 1, "", "com.nmaclean.tvheadend/.TvheadendInputService")
+        val iptvChannel = com.nmaclean.livetv.model.TvChannel(202L, "iptv:stream_url", "IPTV Sport", 2, "", "com.nmaclean.tvheadend/.iptv.tif.IptvTvInputService")
         
         com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(listOf(tvhChannel, iptvChannel))
         val channels = com.nmaclean.tvheadend.htsp.ChannelRegistry.getAllChannels()

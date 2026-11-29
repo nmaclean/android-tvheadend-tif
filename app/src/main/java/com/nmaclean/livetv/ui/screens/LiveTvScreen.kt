@@ -25,10 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
-import com.nmaclean.livetv.ui.components.TvhMediaCard
+import com.nmaclean.livetv.ui.components.TvMediaCard
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvTopBarWithClock
 
@@ -38,10 +38,10 @@ import com.nmaclean.livetv.ui.theme.TvTopBarWithClock
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
 fun LiveTvScreen(
-    channels: List<TvhChannel>,
+    channels: List<TvChannel>,
     currentEpg: Map<Long, EpgRepository.ChannelEpg>,
     isLoading: Boolean,
-    onChannelClick: (TvhChannel) -> Unit,
+    onChannelClick: (TvChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val categories = TifUiRepository.CHANNEL_CATEGORIES
@@ -118,7 +118,7 @@ fun LiveTvScreen(
                         val subtitle = "${channel.name} • $timeRange"
                         val progress = epg?.progressPercent ?: 0
 
-                        TvhMediaCard(
+                        TvMediaCard(
                             title = showTitle,
                             subtitle = subtitle,
                             imageUrl = channel.icon,

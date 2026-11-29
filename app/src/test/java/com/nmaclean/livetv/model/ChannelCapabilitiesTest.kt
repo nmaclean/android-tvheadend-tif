@@ -8,7 +8,7 @@ class ChannelCapabilitiesTest {
 
     @Test
     fun testTvheadendChannelCapabilities() {
-        val tvhChannel = TvhChannel(
+        val tvhChannel = TvChannel(
             id = 1L,
             uuid = "12345",
             name = "BBC One HD",
@@ -26,7 +26,7 @@ class ChannelCapabilitiesTest {
 
     @Test
     fun testLiveIptvChannelCapabilities() {
-        val iptvChannel = TvhChannel(
+        val iptvChannel = TvChannel(
             id = 2L,
             uuid = "iptv:sky_sports",
             name = "Sky Sports Main Event",
@@ -45,7 +45,7 @@ class ChannelCapabilitiesTest {
 
     @Test
     fun testSeekableIptvChannelCapabilities() {
-        val iptvVodChannel = TvhChannel(
+        val iptvVodChannel = TvChannel(
             id = 3L,
             uuid = "iptv:vod_movie",
             name = "Movie VOD Catchup",

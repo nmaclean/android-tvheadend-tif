@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import com.nmaclean.livetv.ui.components.TvhActionModal
-import com.nmaclean.livetv.ui.components.TvhModalAction
+import com.nmaclean.livetv.ui.components.TvActionModal
+import com.nmaclean.livetv.ui.components.TvModalAction
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvClockHeader
 import com.nmaclean.livetv.ui.theme.TvTheme
@@ -143,13 +143,13 @@ class DvrPlayerActivity : ComponentActivity() {
 
                     if (resumePromptMs > 0L) {
                         val resumeLabel = formatMs(resumePromptMs)
-                        TvhActionModal(
+                        TvActionModal(
                             title = title,
                             subtitle = channelName.ifBlank { "Recorded Program" },
                             body = "Resume from $resumeLabel or start from the beginning?",
                             badgeText = "RESUME",
                             actions = listOf(
-                                TvhModalAction(
+                                TvModalAction(
                                     label = "Resume ($resumeLabel)",
                                     selected = true,
                                     onClick = {
@@ -160,7 +160,7 @@ class DvrPlayerActivity : ComponentActivity() {
                                         isPlayingState = true
                                     }
                                 ),
-                                TvhModalAction(
+                                TvModalAction(
                                     label = "Start from Beginning",
                                     onClick = {
                                         resumePromptMs = 0L
@@ -180,13 +180,13 @@ class DvrPlayerActivity : ComponentActivity() {
 
                     val err = playbackErrorMessage
                     if (err != null) {
-                        TvhActionModal(
+                        TvActionModal(
                             title = "Recording Playback Error",
                             subtitle = title,
                             body = err,
                             badgeText = "ERROR",
                             actions = listOf(
-                                TvhModalAction(
+                                TvModalAction(
                                     label = "Close",
                                     selected = true,
                                     onClick = { finish() }

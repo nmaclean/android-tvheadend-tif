@@ -38,10 +38,10 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
-import com.nmaclean.livetv.ui.theme.TvhPillButton
+import com.nmaclean.livetv.ui.theme.TvPillButton
 import kotlinx.coroutines.delay
 
-data class TvhModalAction(
+data class TvModalAction(
     val label: String,
     val selected: Boolean = false,
     val onClick: () -> Unit
@@ -53,14 +53,14 @@ data class TvhModalAction(
  */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvhActionModal(
+fun TvActionModal(
     title: String,
     subtitle: String,
     body: String = "",
     badgeText: String? = null,
     imageUrl: String = "",
     fallbackLabel: String = "",
-    actions: List<TvhModalAction>,
+    actions: List<TvModalAction>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -193,7 +193,7 @@ fun TvhActionModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 actions.forEachIndexed { index, action ->
-                    TvhPillButton(
+                    TvPillButton(
                         label = action.label,
                         selected = action.selected,
                         onClick = action.onClick,

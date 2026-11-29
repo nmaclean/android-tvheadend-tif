@@ -1,7 +1,7 @@
 package com.nmaclean.livetv.ui
 
 import com.nmaclean.tvheadend.htsp.ChannelRegistry
-import com.nmaclean.livetv.model.TvhChannel
+import com.nmaclean.livetv.model.TvChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -17,8 +17,8 @@ class TvPlayerActivityChannelSyncTest {
     @Test
     fun testNonEmptyChannelListUpdatesChannelRegistry() {
         val testChannels = listOf(
-            TvhChannel(1L, "uuid1", "BBC One", 1, "http://logo1.png", "com.nmaclean.tvheadend/.TvheadendInputService"),
-            TvhChannel(2L, "uuid2", "BBC Two", 2, "http://logo2.png", "com.nmaclean.tvheadend/.TvheadendInputService")
+            TvChannel(1L, "uuid1", "BBC One", 1, "http://logo1.png", "com.nmaclean.tvheadend/.TvheadendInputService"),
+            TvChannel(2L, "uuid2", "BBC Two", 2, "http://logo2.png", "com.nmaclean.tvheadend/.TvheadendInputService")
         )
 
         ChannelRegistry.updateChannels(testChannels)
@@ -32,13 +32,13 @@ class TvPlayerActivityChannelSyncTest {
     @Test
     fun testEmptyQueryResultClearsChannelRegistry() {
         val initialChannels = listOf(
-            TvhChannel(1L, "uuid1", "BBC One", 1, "http://logo1.png", "com.nmaclean.tvheadend/.TvheadendInputService")
+            TvChannel(1L, "uuid1", "BBC One", 1, "http://logo1.png", "com.nmaclean.tvheadend/.TvheadendInputService")
         )
         ChannelRegistry.updateChannels(initialChannels)
         assertEquals(1, ChannelRegistry.getAllChannels().size)
 
         // Simulate empty query result
-        val emptyChannels = emptyList<TvhChannel>()
+        val emptyChannels = emptyList<TvChannel>()
         ChannelRegistry.updateChannels(emptyChannels)
 
         val cached = ChannelRegistry.getAllChannels()

@@ -39,10 +39,10 @@ import com.nmaclean.livetv.model.TvhRecording
 import com.nmaclean.livetv.model.TvhRecordingStatus
 import com.nmaclean.livetv.model.TvhSeriesRule
 import com.nmaclean.livetv.ui.TifUiRepository
-import com.nmaclean.livetv.ui.components.TvhMediaCard
+import com.nmaclean.livetv.ui.components.TvMediaCard
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvTopBarWithClock
-import com.nmaclean.livetv.ui.theme.TvhPillButton
+import com.nmaclean.livetv.ui.theme.TvPillButton
 import com.nmaclean.livetv.ui.theme.focusCyanBorder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -120,7 +120,7 @@ fun RecordingsScreen(
                     fontSize = 16.sp
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                TvhPillButton(
+                TvPillButton(
                     label = "Retry",
                     selected = true,
                     onClick = onRetry
@@ -146,7 +146,7 @@ fun RecordingsScreen(
                         items(recordedItems, key = { it.id }) { rec ->
                             val dateStr = if (rec.startTimeMs > 0L) dateFormat.format(Date(rec.startTimeMs)) else ""
                             val watchedBadge = if (rec.watchedPercent > 0) "WATCHED ${rec.watchedPercent}%" else null
-                            TvhMediaCard(
+                            TvMediaCard(
                                 title = rec.title,
                                 subtitle = "${rec.channelName} • $dateStr • ${rec.durationMinutes}m",
                                 imageUrl = rec.imageUrl,
@@ -177,7 +177,7 @@ fun RecordingsScreen(
                             val dateStr = if (rec.startTimeMs > 0L) dateFormat.format(Date(rec.startTimeMs)) else ""
                             val timeStr = TifUiRepository.formatTimeRange(rec.startTimeMs, rec.stopTimeMs)
                             val isActive = rec.status == TvhRecordingStatus.RECORDING
-                            TvhMediaCard(
+                            TvMediaCard(
                                 title = rec.title,
                                 subtitle = "${rec.channelName} • $dateStr • $timeStr",
                                 imageUrl = rec.imageUrl,
