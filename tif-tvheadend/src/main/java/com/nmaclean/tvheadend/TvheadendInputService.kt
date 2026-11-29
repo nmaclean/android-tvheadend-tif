@@ -669,6 +669,24 @@ class TvheadendInputService : TvInputService() {
             }
         }
 
+        override fun onTimeShiftPlay(recordedProgramUri: Uri) {
+            Log.i(TAG, "onTimeShiftPlay called: uri=$recordedProgramUri")
+            val dvrId = try {
+                android.content.ContentUris.parseId(recordedProgramUri)
+            } catch (_: Exception) {
+                notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
+                return
+            }
+            val p = player ?: return
+            val dvrFactory = com.nmaclean.tvheadend.player.HtspDvrDataSource.Factory(this@TvheadendInputService)
+            val mediaSource = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(dvrFactory)
+                .createMediaSource(MediaItem.fromUri(Uri.parse("htsp-dvr://$dvrId")))
+            p.setMediaSource(mediaSource)
+            p.prepare()
+            p.playWhenReady = true
+            notifyVideoAvailable()
+        }
+
         override fun onTimeShiftPause() {
             Log.i(TAG, "onTimeShiftPause called")
             if (!isTimeShiftPaused) {
