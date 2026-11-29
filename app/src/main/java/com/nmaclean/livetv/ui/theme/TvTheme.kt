@@ -418,15 +418,17 @@ fun TvTopBarWithClock(
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
-                    if (listState.canScrollForward && size.width > 0f) {
-                        val fadePx = 32.dp.toPx().coerceAtMost(size.width)
-                        val startFade = ((size.width - fadePx) / size.width).coerceIn(0f, 1f)
+                    if ((listState.canScrollBackward || listState.canScrollForward) && size.width > 0f) {
+                        val fadePx = 32.dp.toPx().coerceAtMost(size.width / 2f)
+                        val leftEnd = if (listState.canScrollBackward) (fadePx / size.width).coerceIn(0f, 0.49f) else 0f
+                        val rightStart = if (listState.canScrollForward) ((size.width - fadePx) / size.width).coerceIn(0.51f, 1f) else 1f
                         drawRect(
                             brush = Brush.horizontalGradient(
                                 colorStops = arrayOf(
-                                    0f to Color.Black,
-                                    startFade to Color.Black,
-                                    1f to Color.Transparent
+                                    0f to if (listState.canScrollBackward) Color.Transparent else Color.Black,
+                                    leftEnd to Color.Black,
+                                    rightStart to Color.Black,
+                                    1f to if (listState.canScrollForward) Color.Transparent else Color.Black
                                 )
                             ),
                             blendMode = BlendMode.DstIn
