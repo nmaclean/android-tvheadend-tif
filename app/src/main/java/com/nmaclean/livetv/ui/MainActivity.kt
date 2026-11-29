@@ -244,7 +244,9 @@ class MainActivity : ComponentActivity() {
                             seriesTitles = seriesTitles,
                             onTuneChannel = onTuneChannel,
                             onScheduleProgram = { ch, prog ->
-                                selectedProgramModal = ch to prog
+                                if (TifUiRepository.canRecordInput(this@MainActivity, ch.inputId)) {
+                                    selectedProgramModal = ch to prog
+                                }
                             },
                             gridFocusRequester = guideGridFocusRequester
                         )
