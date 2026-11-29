@@ -165,7 +165,12 @@ object EpgRepository {
      * Blazingly fast parallel windowed query fetching programs across all channels concurrently,
      * using buildProgramsUriForChannel to guarantee 100% compatibility with all TvProviders while executing in milliseconds.
      */
-    fun getAllProgramsInWindow(context: Context, startWindowMs: Long, endWindowMs: Long): Map<Long, List<ProgramInfo>> {
+    fun getAllProgramsInWindow(
+        context: Context,
+        startWindowMs: Long,
+        endWindowMs: Long,
+        targetChannelIds: List<Long>? = null
+    ): Map<Long, List<ProgramInfo>> {
         val map = ConcurrentHashMap<Long, MutableList<ProgramInfo>>()
 
         // Fast path: single windowed query across TvContract.Programs.CONTENT_URI
@@ -226,25 +231,26 @@ object EpgRepository {
         return map
         }
 
-        val channelIds = mutableListOf<Long>()
-        try {
-            context.contentResolver.query(
-                TvContract.Channels.CONTENT_URI,
-                arrayOf(TvContract.Channels._ID),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                val idCol = cursor.getColumnIndex(TvContract.Channels._ID)
-                while (cursor.moveToNext()) {
-                    if (idCol >= 0) {
-                        val chId = cursor.getLong(idCol)
-                        if (chId > 0) channelIds.add(chId)
+        val channelIds = targetChannelIds?.takeIf { it.isNotEmpty() } ?: mutableListOf<Long>().also { list ->
+            try {
+                context.contentResolver.query(
+                    TvContract.Channels.CONTENT_URI,
+                    arrayOf(TvContract.Channels._ID),
+                    null,
+                    null,
+                    null
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndex(TvContract.Channels._ID)
+                    while (cursor.moveToNext()) {
+                        if (idCol >= 0) {
+                            val chId = cursor.getLong(idCol)
+                            if (chId > 0) list.add(chId)
+                        }
                     }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error querying channels for EPG window", e)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error querying channels for EPG window", e)
         }
 
         for (chId in channelIds) {

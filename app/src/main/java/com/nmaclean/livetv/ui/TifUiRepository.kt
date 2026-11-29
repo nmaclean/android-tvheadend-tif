@@ -356,7 +356,12 @@ object TifUiRepository {
             Log.i(TAG, "loadGuideWindow: returning cached (${cachedGuidePrograms.size} channels)")
             return@withContext cachedGuidePrograms
         }
-        val rawByDbId = EpgRepository.getAllProgramsInWindow(context, windowStartMs, windowEndMs)
+        val rawByDbId = EpgRepository.getAllProgramsInWindow(
+            context,
+            windowStartMs,
+            windowEndMs,
+            targetChannelIds = channels.map { it.id }
+        )
         val htspToDb = buildChannelToDbIdMap(context, channels)
         val dbToHtsp = htspToDb.entries.associate { (htspId, dbId) -> dbId to htspId }
 
