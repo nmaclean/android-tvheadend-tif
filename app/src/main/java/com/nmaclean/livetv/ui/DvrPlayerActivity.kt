@@ -1,15 +1,15 @@
 package com.nmaclean.livetv.ui
 
+import android.media.tv.TvContract
+import android.media.tv.TvView
 import android.net.Uri
 import android.os.Bundle
-import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,58 +41,42 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.ui.PlayerView
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import com.nmaclean.livetv.model.TvhSettings
-import com.nmaclean.livetv.player.HtspDvrDataSource
 import com.nmaclean.livetv.ui.components.TvhActionModal
 import com.nmaclean.livetv.ui.components.TvhModalAction
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvClockHeader
 import com.nmaclean.livetv.ui.theme.TvTheme
-import java.nio.charset.StandardCharsets
 import kotlinx.coroutines.delay
 
 /**
- * Fullscreen DVR recording player over HTSP (`fileOpen`/`fileRead`) with HTTP fallback,
- * D-pad +/-15s & +/-60s seeking, resume prompt, and Midnight-Cyan playback HUD.
+ * Pure Android TIF DVR recording player using [TvView.timeShiftPlay].
  */
-@OptIn(UnstableApi::class)
 class DvrPlayerActivity : ComponentActivity() {
-
     companion object {
+        private const val TAG = "DvrPlayerActivity"
         const val EXTRA_DVR_ID = "dvr_id"
         const val EXTRA_DVR_UUID = "dvr_uuid"
-        const val EXTRA_TITLE = "dvr_title"
-        const val EXTRA_CHANNEL_NAME = "dvr_channel_name"
-        const val EXTRA_RESUME_MS = "dvr_resume_ms"
-        const val EXTRA_AUTO_RESUME = "dvr_auto_resume"
-        private const val TAG = "DvrPlayerActivity"
+        const val EXTRA_TITLE = "title"
+        const val EXTRA_CHANNEL_NAME = "channel_name"
+        const val EXTRA_RESUME_MS = "resume_ms"
+        const val EXTRA_AUTO_RESUME = "auto_resume"
     }
 
-    private var player: ExoPlayer? = null
+    private var tvView: TvView? = null
     private var dvrId: Long = -1L
-    private var dvrUuid: String = ""
     private var title: String = "Recording"
     private var channelName: String = ""
-    private var httpFallbackAttempt = 0
-    private var lastHtspError: String? = null
+    private var recordedUri: Uri? = null
+    private var inputId: String? = null
 
     private var hudVisible by mutableStateOf(true)
     private var hudInteractionTick by mutableIntStateOf(0)
     private var isPlayingState by mutableStateOf(true)
     private var positionMsState by mutableLongStateOf(0L)
     private var durationMsState by mutableLongStateOf(0L)
-    private var resumePromptMs by mutableStateOf<Long?>(null)
+    private var resumePromptMs by mutableLongStateOf(0L)
     private var playbackErrorMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,122 +84,107 @@ class DvrPlayerActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         dvrId = intent.getLongExtra(EXTRA_DVR_ID, -1L)
-        dvrUuid = intent.getStringExtra(EXTRA_DVR_UUID) ?: ""
         title = intent.getStringExtra(EXTRA_TITLE) ?: "Recording"
         channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: ""
         val passedResume = intent.getLongExtra(EXTRA_RESUME_MS, 0L)
         val autoResume = intent.getBooleanExtra(EXTRA_AUTO_RESUME, false)
         val savedResume = if (autoResume) passedResume else maxOf(passedResume, TifRecordingRepository.getResumePosition(this, dvrId))
 
-        val renderersFactory = androidx.media3.exoplayer.DefaultRenderersFactory(this)
-            .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-            .setEnableDecoderFallback(true)
-        val exo = ExoPlayer.Builder(this, renderersFactory).build().also { p ->
-            player = p
-            p.addAnalyticsListener(androidx.media3.exoplayer.util.EventLogger("DvrEventLogger"))
-            p.addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    isPlayingState = isPlaying
-                    if (!isPlaying) persistResumePosition()
-                }
-
-                override fun onPlayerError(error: PlaybackException) {
-                    val causeMsg = error.cause?.message
-                    Log.w(TAG, "DVR playback error (${error.message}; cause=$causeMsg)")
-                    if (causeMsg?.contains("does not have a file", ignoreCase = true) == true) {
-                        playbackErrorMessage = causeMsg
-                        return
-                    }
-                    if (httpFallbackAttempt == 0) {
-                        lastHtspError = causeMsg ?: error.message
-                        httpFallbackAttempt = 1
-                        val targetId = dvrUuid.ifBlank { dvrId.toString() }
-                        Log.w(TAG, "Attempting HTTP /dvrfile/$targetId fallback...")
-                        loadHttpFallback(p, targetId, savedResume)
-                    } else if (httpFallbackAttempt == 1 && dvrUuid.isNotBlank() && dvrId > 0L) {
-                        httpFallbackAttempt = 2
-                        Log.w(TAG, "Attempting HTTP /dvrfile/$dvrId fallback...")
-                        loadHttpFallback(p, dvrId.toString(), savedResume)
-                    } else {
-                        val htspDetail = lastHtspError?.takeIf { it.isNotBlank() }
-                        playbackErrorMessage = htspDetail
-                            ?: "Unable to play recording (${error.errorCodeName})."
-                    }
-                }
-            })
+        if (dvrId > 0L) {
+            recordedUri = TvContract.buildRecordedProgramUri(dvrId)
+            inputId = queryRecordedInputId(dvrId)
         }
 
-        startHtspPlayback(exo)
-
-        if (autoResume && savedResume > 5_000L) {
-            exo.seekTo(savedResume)
-            exo.playWhenReady = true
+        if (recordedUri == null || inputId.isNullOrBlank()) {
+            playbackErrorMessage = "Recording not found in TIF RecordedPrograms."
         } else if (!autoResume && savedResume > 5_000L) {
             resumePromptMs = savedResume
-            exo.playWhenReady = false
-        } else {
-            exo.playWhenReady = true
         }
 
         setContent {
             TvTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
                     DvrPlayerScreen(
-                        player = exo,
+                        onTvViewCreated = { view ->
+                            tvView = view
+                            view.setTimeShiftPositionCallback(object : TvView.TimeShiftPositionCallback() {
+                                override fun onTimeShiftStartPositionChanged(inputId: String?, timeMs: Long) {
+                                    // no-op
+                                }
+
+                                override fun onTimeShiftCurrentPositionChanged(inputId: String?, timeMs: Long) {
+                                    if (timeMs >= 0L) {
+                                        positionMsState = timeMs
+                                    }
+                                }
+                            })
+                            val uri = recordedUri
+                            val id = inputId
+                            if (uri != null && !id.isNullOrBlank()) {
+                                try {
+                                    view.timeShiftPlay(id, uri)
+                                    if (autoResume && savedResume > 5_000L) {
+                                        view.timeShiftSeekTo(savedResume)
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "timeShiftPlay failed", e)
+                                    playbackErrorMessage = "Unable to play recording: ${e.message}"
+                                }
+                            }
+                        },
                         title = title,
                         channelName = channelName,
                         hudVisible = hudVisible,
                         hudInteractionTick = hudInteractionTick,
                         isPlaying = isPlayingState,
                         positionMs = positionMsState,
-                        durationMs = durationMsState,
-                        onPollProgress = {
-                            positionMsState = exo.currentPosition.coerceAtLeast(0L)
-                            durationMsState = exo.duration.coerceAtLeast(0L)
-                        },
-                        onHudTimeout = { hudVisible = false }
+                        durationMs = durationMsState
                     )
 
-                    val promptPos = resumePromptMs
-                    if (promptPos != null) {
+                    if (resumePromptMs > 0L) {
+                        val resumeLabel = formatMs(resumePromptMs)
                         TvhActionModal(
-                            title = "Resume Playback?",
-                            subtitle = if (channelName.isNotBlank()) "$title • $channelName" else title,
-                            body = "Continue watching from ${formatDuration(promptPos)} or start from the beginning.",
-                            badgeText = "RECORDING",
+                            title = title,
+                            subtitle = channelName.ifBlank { "Recorded Program" },
+                            body = "Resume from $resumeLabel or start from the beginning?",
+                            badgeText = "RESUME",
                             actions = listOf(
                                 TvhModalAction(
-                                    label = "Resume (${formatDuration(promptPos)})",
+                                    label = "Resume ($resumeLabel)",
                                     selected = true,
                                     onClick = {
-                                        resumePromptMs = null
-                                        exo.seekTo(promptPos)
-                                        exo.playWhenReady = true
+                                        val target = resumePromptMs
+                                        resumePromptMs = 0L
+                                        tvView?.timeShiftSeekTo(target)
+                                        tvView?.timeShiftResume()
+                                        isPlayingState = true
                                     }
                                 ),
                                 TvhModalAction(
-                                    label = "Start Over",
+                                    label = "Start from Beginning",
                                     onClick = {
-                                        resumePromptMs = null
-                                        exo.seekTo(0L)
-                                        exo.playWhenReady = true
+                                        resumePromptMs = 0L
+                                        tvView?.timeShiftSeekTo(0L)
+                                        tvView?.timeShiftResume()
+                                        isPlayingState = true
                                     }
                                 )
                             ),
                             onDismiss = {
-                                resumePromptMs = null
-                                exo.playWhenReady = true
+                                resumePromptMs = 0L
+                                tvView?.timeShiftResume()
+                                isPlayingState = true
                             }
                         )
                     }
 
-                    val errorMsg = playbackErrorMessage
-                    if (errorMsg != null) {
+                    val err = playbackErrorMessage
+                    if (err != null) {
                         TvhActionModal(
-                            title = "Recording Unavailable",
-                            subtitle = if (channelName.isNotBlank()) "$title • $channelName" else title,
-                            body = errorMsg,
-                            badgeText = "PLAYBACK ERROR",
+                            title = "Recording Playback Error",
+                            subtitle = title,
+                            body = err,
+                            badgeText = "ERROR",
                             actions = listOf(
                                 TvhModalAction(
                                     label = "Close",
@@ -231,89 +200,117 @@ class DvrPlayerActivity : ComponentActivity() {
         }
     }
 
-    private fun startHtspPlayback(exo: ExoPlayer) {
-        val settings = TvhSettings(this)
-        val baseUri = Uri.parse("htspdvr://${settings.host}:${settings.htspPort}/$dvrId")
-        val uri = if (dvrUuid.isNotBlank()) {
-            baseUri.buildUpon().appendQueryParameter("uuid", dvrUuid).build()
-        } else {
-            baseUri
+    private fun queryRecordedInputId(recordingId: Long): String? {
+        return try {
+            contentResolver.query(
+                TvContract.buildRecordedProgramUri(recordingId),
+                arrayOf(
+                    TvContract.RecordedPrograms.COLUMN_INPUT_ID,
+                    TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS
+                ),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val durIdx = cursor.getColumnIndex(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS)
+                    if (durIdx >= 0) {
+                        durationMsState = cursor.getLong(durIdx).coerceAtLeast(0L)
+                    }
+                    val idIdx = cursor.getColumnIndex(TvContract.RecordedPrograms.COLUMN_INPUT_ID)
+                    if (idIdx >= 0) cursor.getString(idIdx) else null
+                } else null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to query RecordedPrograms for $recordingId", e)
+            null
         }
-        val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
-        val source = ProgressiveMediaSource.Factory(HtspDvrDataSource.Factory(this), extractorsFactory)
-            .createMediaSource(MediaItem.fromUri(uri))
-        exo.setMediaSource(source)
-        exo.prepare()
     }
 
-    private fun loadHttpFallback(exo: ExoPlayer, fileIdentifier: String, seekPosMs: Long) {
-        val settings = TvhSettings(this)
-        val url = "http://${settings.host}:${settings.httpPort}/dvrfile/$fileIdentifier"
-        val headers = if (settings.username.isNotBlank()) {
-            val creds = "${settings.username}:${settings.password}"
-            val encoded = Base64.encodeToString(creds.toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP)
-            mapOf("Authorization" to "Basic $encoded")
-        } else emptyMap()
-        val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
-        val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
-        val source = ProgressiveMediaSource.Factory(httpFactory, extractorsFactory)
-            .createMediaSource(MediaItem.fromUri(Uri.parse(url)))
-        exo.setMediaSource(source)
-        exo.prepare()
-        if (seekPosMs > 0L) exo.seekTo(seekPosMs)
-        exo.playWhenReady = true
+    override fun onPause() {
+        super.onPause()
+        persistResumePosition()
+        tvView?.timeShiftPause()
+        isPlayingState = false
     }
 
-    private fun seekBy(deltaMs: Long) {
-        val p = player ?: return
-        val dur = p.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
-        val target = (p.currentPosition + deltaMs).coerceIn(0L, dur)
-        p.seekTo(target)
-        positionMsState = target
+    override fun onDestroy() {
+        persistResumePosition()
+        tvView?.reset()
+        tvView = null
+        super.onDestroy()
+    }
+
+    private fun persistResumePosition() {
+        if (dvrId <= 0L) return
+        val pos = positionMsState
+        val dur = durationMsState
+        if (dur > 0L && pos >= dur - 15_000L) {
+            TifRecordingRepository.saveResumePosition(this, dvrId, 0L)
+        } else if (pos > 5_000L) {
+            TifRecordingRepository.saveResumePosition(this, dvrId, pos)
+        }
+    }
+
+    private fun showHud() {
         hudVisible = true
         hudInteractionTick++
     }
 
-    private fun persistResumePosition() {
-        val p = player ?: return
-        TifRecordingRepository.saveResumePosition(
-            this,
-            dvrId,
-            p.currentPosition.coerceAtLeast(0L),
-            p.duration.coerceAtLeast(0L)
-        )
+    private fun seekBy(deltaMs: Long) {
+        val current = positionMsState
+        val dur = durationMsState
+        val target = if (dur > 0L) (current + deltaMs).coerceIn(0L, dur) else (current + deltaMs).coerceAtLeast(0L)
+        tvView?.timeShiftSeekTo(target)
+        positionMsState = target
+        showHud()
+        Toast.makeText(this, formatMs(target), Toast.LENGTH_SHORT).show()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (resumePromptMs > 0L || playbackErrorMessage != null) {
+            return super.onKeyDown(keyCode, event)
+        }
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                if (isPlayingState) {
+                    tvView?.timeShiftPause()
+                    isPlayingState = false
+                } else {
+                    tvView?.timeShiftResume()
+                    isPlayingState = true
+                }
+                showHud()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                tvView?.timeShiftResume()
+                isPlayingState = true
+                showHud()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                tvView?.timeShiftPause()
+                isPlayingState = false
+                showHud()
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
                 seekBy(-15_000L)
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                seekBy(15_000L)
-                return true
-            }
-            KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                seekBy(-60_000L)
-                return true
-            }
+            KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                seekBy(60_000L)
+                seekBy(30_000L)
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                val p = player
-                if (p != null) {
-                    p.playWhenReady = !p.playWhenReady
-                }
-                hudVisible = true
-                hudInteractionTick++
-                return true
-            }
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> {
-                hudVisible = !hudVisible
-                hudInteractionTick++
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_INFO -> {
+                showHud()
                 return true
             }
             KeyEvent.KEYCODE_BACK -> {
@@ -321,49 +318,32 @@ class DvrPlayerActivity : ComponentActivity() {
                     hudVisible = false
                     return true
                 }
+                finish()
+                return true
             }
         }
         return super.onKeyDown(keyCode, event)
-    }
-
-    override fun onStop() {
-        persistResumePosition()
-        super.onStop()
-    }
-
-    override fun onDestroy() {
-        persistResumePosition()
-        player?.release()
-        player = null
-        super.onDestroy()
     }
 }
 
 @kotlin.OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun DvrPlayerScreen(
-    player: ExoPlayer,
+    onTvViewCreated: (TvView) -> Unit,
     title: String,
     channelName: String,
     hudVisible: Boolean,
     hudInteractionTick: Int,
     isPlaying: Boolean,
     positionMs: Long,
-    durationMs: Long,
-    onPollProgress: () -> Unit,
-    onHudTimeout: () -> Unit
+    durationMs: Long
 ) {
-    LaunchedEffect(Unit) {
-        while (true) {
-            onPollProgress()
-            delay(500L)
-        }
-    }
-
-    LaunchedEffect(hudVisible, hudInteractionTick) {
-        if (hudVisible) {
-            delay(5_000L)
-            onHudTimeout()
+    var autoShowHud by androidx.compose.runtime.remember { mutableStateOf(true) }
+    LaunchedEffect(hudVisible, hudInteractionTick, isPlaying) {
+        autoShowHud = hudVisible
+        if (hudVisible && isPlaying) {
+            delay(4_500L)
+            autoShowHud = false
         }
     }
 
@@ -374,113 +354,118 @@ private fun DvrPlayerScreen(
     ) {
         AndroidView(
             factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    this.player = player
-                }
+                TvView(ctx).also { onTvViewCreated(it) }
             },
             modifier = Modifier.fillMaxSize()
         )
 
         AnimatedVisibility(
-            visible = hudVisible,
+            visible = autoShowHud,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                Row(
+                Box(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color(0xAA060A12), Color.Transparent)))
-                        .padding(
-                            horizontal = MidnightCyanTokens.OverscanHorizontal,
-                            vertical = MidnightCyanTokens.OverscanVertical
-                        ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(MidnightCyanTokens.CardBg)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = if (isPlaying) "RECORDING • PLAYING" else "RECORDING • PAUSED",
-                            color = MidnightCyanTokens.CyanAccent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp
-                        )
-                    }
-                    TvClockHeader()
-                }
-
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xCC060A12), Color(0xF2060A12))
+                                listOf(Color(0xD804070D), Color.Transparent)
                             )
                         )
-                        .padding(
-                            horizontal = MidnightCyanTokens.OverscanHorizontal,
-                            vertical = MidnightCyanTokens.OverscanVertical
-                        )
+                        .padding(horizontal = 36.dp, vertical = 22.dp)
                 ) {
-                    if (channelName.isNotBlank()) {
-                        Text(
-                            text = channelName,
-                            color = MidnightCyanTokens.TextSecondary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Text(
-                        text = title,
-                        color = MidnightCyanTokens.TextPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val fraction = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(Color.White.copy(alpha = 0.22f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(fraction)
-                                .height(5.dp)
-                                .background(MidnightCyanTokens.CyanAccent)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${formatDuration(positionMs)} / ${formatDuration(durationMs)}",
-                            color = MidnightCyanTokens.CyanAccent,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "DVR PLAYBACK",
+                                color = MidnightCyanTokens.CyanAccent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = title,
+                                color = MidnightCyanTokens.TextPrimary,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (channelName.isNotBlank()) {
+                                Text(
+                                    text = channelName,
+                                    color = MidnightCyanTokens.TextSecondary,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                        TvClockHeader()
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xE004070D))
+                            )
                         )
-                        Text(
-                            text = "◄ ► ±15s   |   OK Play/Pause",
-                            color = MidnightCyanTokens.TextSecondary,
-                            fontSize = 12.sp
-                        )
+                        .padding(horizontal = 36.dp, vertical = 24.dp)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        val progress = if (durationMs > 0L) {
+                            (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color.White.copy(alpha = 0.22f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progress)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(MidnightCyanTokens.CyanAccent)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (isPlaying) "PLAYING" else "PAUSED",
+                                color = if (isPlaying) MidnightCyanTokens.CyanAccent else Color(0xFFFFB74D),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${formatMs(positionMs)} / ${formatMs(durationMs)}",
+                                color = MidnightCyanTokens.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Left -15s • Right +30s • OK Play/Pause",
+                                color = MidnightCyanTokens.TextSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }
@@ -488,14 +473,13 @@ private fun DvrPlayerScreen(
     }
 }
 
-private fun formatDuration(ms: Long): String {
-    if (ms <= 0L) return "00:00"
-    val totalSec = ms / 1000L
-    val hours = totalSec / 3600L
+private fun formatMs(ms: Long): String {
+    val totalSec = (ms / 1000L).coerceAtLeast(0L)
+    val hrs = totalSec / 3600L
     val mins = (totalSec % 3600L) / 60L
     val secs = totalSec % 60L
-    return if (hours > 0L) {
-        String.format("%d:%02d:%02d", hours, mins, secs)
+    return if (hrs > 0L) {
+        String.format("%d:%02d:%02d", hrs, mins, secs)
     } else {
         String.format("%02d:%02d", mins, secs)
     }
