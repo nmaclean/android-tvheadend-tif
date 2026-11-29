@@ -83,6 +83,16 @@ internal object TvhSetupActions {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
         prefs.edit().putBoolean("tvheadend_tif_enabled", enabled).apply()
         TvhTifSettings(appContext).isTifEnabled = enabled
+        val state = if (enabled) {
+            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        appContext.packageManager.setComponentEnabledSetting(
+            android.content.ComponentName(appContext, TvheadendInputService::class.java),
+            state,
+            android.content.pm.PackageManager.DONT_KILL_APP
+        )
         if (!enabled) {
             // Caches invalidated via ContentObserver
             com.nmaclean.tvheadend.htsp.ChannelRegistry.updateChannels(emptyList())
