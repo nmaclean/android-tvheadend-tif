@@ -362,17 +362,15 @@ object TifUiRepository {
             windowEndMs,
             targetChannelIds = channels.map { it.id }
         )
-        val htspToDb = buildChannelToDbIdMap(context, channels)
-        val dbToHtsp = htspToDb.entries.associate { (htspId, dbId) -> dbId to htspId }
+        val channelToDb = buildChannelToDbIdMap(context, channels)
+        val dbToChannel = channelToDb.entries.associate { (channelId, dbId) -> dbId to channelId }
 
         val mapped = mutableMapOf<Long, List<EpgRepository.ProgramInfo>>()
         for ((dbId, list) in rawByDbId) {
-            Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
-        mapped[dbId] = list
-            val htspId = dbToHtsp[dbId]
-            if (htspId != null && htspId != dbId) {
-                Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
-        mapped[htspId] = list
+            mapped[dbId] = list
+            val channelId = dbToChannel[dbId]
+            if (channelId != null && channelId != dbId) {
+                mapped[channelId] = list
             }
         }
         if (mapped.isNotEmpty()) {
