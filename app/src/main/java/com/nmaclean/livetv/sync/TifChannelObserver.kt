@@ -1,4 +1,4 @@
-package com.nmaclean.tvheadend.sync
+package com.nmaclean.livetv.sync
 
 import android.content.ContentResolver
 import android.database.ContentObserver

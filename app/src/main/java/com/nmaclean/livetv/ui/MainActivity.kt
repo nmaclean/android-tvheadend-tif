@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
         var channelRefreshTick by remember { mutableIntStateOf(0) }
 
         androidx.compose.runtime.DisposableEffect(Unit) {
-            val observer = com.nmaclean.tvheadend.sync.TifChannelObserver(contentResolver, "MainActivity") {
+            val observer = com.nmaclean.livetv.sync.TifChannelObserver(contentResolver, "MainActivity") {
                 channelRefreshTick++
             }
             observer.register()
