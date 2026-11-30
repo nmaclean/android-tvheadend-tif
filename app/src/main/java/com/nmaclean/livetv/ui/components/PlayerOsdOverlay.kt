@@ -69,6 +69,7 @@ fun PlayerOsdOverlay(
     isTuning: Boolean = false,
     isPaused: Boolean = false,
     isRecording: Boolean = false,
+    canPause: Boolean = true,
     canRecord: Boolean = true,
     interactionTick: Int,
     currentChannel: TvhChannel?,
@@ -361,12 +362,14 @@ fun PlayerOsdOverlay(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TvPillButton(
-                            label = if (isPaused) "Resume" else "Pause",
-                            selected = isPaused,
-                            onClick = onTogglePause,
-                            modifier = pillDownModifier
-                        )
+                        if (canPause) {
+                            TvPillButton(
+                                label = if (isPaused) "Resume" else "Pause",
+                                selected = isPaused,
+                                onClick = onTogglePause,
+                                modifier = pillDownModifier
+                            )
+                        }
                         if (canRecord) {
                             TvPillButton(
                                 label = if (isRecording) "Recording ✓" else "Record",

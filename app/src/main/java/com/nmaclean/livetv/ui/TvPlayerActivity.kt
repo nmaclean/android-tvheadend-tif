@@ -257,10 +257,12 @@ class TvPlayerActivity : FragmentActivity() {
                     consumeOverlayBackPress()
                 }
                 val currentOsdChannel = osdChannelState.value
+                val capsCurrentChannel = remember(currentOsdChannel?.id, currentOsdChannel?.inputId) {
+                    com.nmaclean.livetv.model.ChannelCapabilitiesResolver.resolve(currentOsdChannel)
+                }
                 val canRecordCurrentChannel = remember(currentOsdChannel?.id, currentOsdChannel?.inputId) {
                     if (currentOsdChannel != null) {
-                        val caps = com.nmaclean.livetv.model.ChannelCapabilitiesResolver.resolve(currentOsdChannel)
-                        caps.canRecord && (currentOsdChannel.inputId.isBlank() || TifUiRepository.canRecordInput(this@TvPlayerActivity, currentOsdChannel.inputId))
+                        capsCurrentChannel.canRecord && (currentOsdChannel.inputId.isBlank() || TifUiRepository.canRecordInput(this@TvPlayerActivity, currentOsdChannel.inputId))
                     } else {
                         false
                     }
@@ -272,6 +274,7 @@ class TvPlayerActivity : FragmentActivity() {
                         isTuning = isTuningState.value,
                         isPaused = isPausedState.value,
                         isRecording = isCurrentChannelRecording,
+                        canPause = capsCurrentChannel.canPause,
                         canRecord = canRecordCurrentChannel,
                         interactionTick = osdInteractionTickState.intValue,
                         currentChannel = osdChannelState.value,
