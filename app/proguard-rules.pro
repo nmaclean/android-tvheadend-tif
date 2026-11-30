@@ -8,7 +8,21 @@
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
-# Keep Ktor CIO server pipeline entry points if needed
+# LibVLC JNI native interface (CRITICAL for libvlcjni.so JNI_OnLoad)
+-keep class org.videolan.libvlc.** { *; }
+-keep interface org.videolan.libvlc.** { *; }
+-keepclassmembers class org.videolan.libvlc.** { *; }
+-keep class org.videolan.medialibrary.** { *; }
+
+# Keep all native methods across the app
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# Media3 / ExoPlayer & FFmpeg decoder
+-keep class androidx.media3.** { *; }
+-keep class org.jellyfin.media3.** { *; }
+
+# Suppress missing optional logger warnings
 -dontwarn io.ktor.**
 -dontwarn org.slf4j.**
-
