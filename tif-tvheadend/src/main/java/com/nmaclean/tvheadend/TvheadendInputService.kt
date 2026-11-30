@@ -682,7 +682,6 @@ class TvheadendInputService : TvInputService() {
                 Player.STATE_ENDED -> "STATE_ENDED"
                 else -> "UNKNOWN"
             }
-            Log.i(TAG, "TEMP_DEBUG: TvheadendInputService state=$stateStr ($playbackState) uri=$currentUri")
 
             if (playbackState == Player.STATE_BUFFERING) {
                 if (hasReachedReadyState) {

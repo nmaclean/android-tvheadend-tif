@@ -421,7 +421,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
         trackFormats[index] = format
         Log.i(TAG, "Configured track $index format: $format, hasCsd=$hasCsd")
 
-        Log.i(TAG, "TEMP_DEBUG: trackOutput.format mime=${format.sampleMimeType} ${format.width}x${format.height} csd=${format.initializationData.size} codecs=${format.codecs}")
         trackOutput.format(format)
         tracks[index] = trackOutput
     }

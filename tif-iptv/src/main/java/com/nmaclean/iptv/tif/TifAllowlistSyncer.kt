@@ -87,7 +87,6 @@ class TifAllowlistSyncer(
                     put(TvContract.Channels.COLUMN_DISPLAY_NAME, channel.name)
                     val displayNum = channel.channelNumber?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
                     if (index < 3) {
-                        logI("TEMP_DEBUG: ch[$index]=${channel.name} channelNumber=${channel.channelNumber} displayNum=$displayNum")
                     }
                     put(TvContract.Channels.COLUMN_DISPLAY_NUMBER, displayNum)
                     put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_ID, providerId)

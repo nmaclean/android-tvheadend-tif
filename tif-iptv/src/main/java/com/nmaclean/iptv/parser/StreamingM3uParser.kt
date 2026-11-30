@@ -43,7 +43,6 @@ object StreamingM3uParser {
                 currentChannelNumber = extractAttribute(trimmed, "tvg-chno") ?: extractAttribute(trimmed, "channel-number")
                 if (candidates.size < 3) {
                     try {
-                        android.util.Log.i("StreamingM3uParser", "TEMP_DEBUG: parsed ch[${candidates.size}] tvg-chno=$currentChannelNumber")
                     } catch (_: Throwable) {}
                 }
                 currentTvgLogo = extractAttribute(trimmed, "tvg-logo")

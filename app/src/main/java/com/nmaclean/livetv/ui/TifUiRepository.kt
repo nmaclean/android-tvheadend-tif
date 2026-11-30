@@ -271,7 +271,6 @@ object TifUiRepository {
         }
         Log.i(TAG, "queryChannelsFromTvProvider: ${result.size} channels, inputs=${result.groupBy { it.inputId }.mapValues { it.value.size }}")
         result.take(3).forEachIndexed { i, ch ->
-            Log.i(TAG, "TEMP_DEBUG: tvProvider ch[$i] id=${ch.id} num=${ch.number} name=${ch.name} input=${ch.inputId}")
         }
         return result.sortedWith(compareBy({ it.number }, { it.name }))
     }
@@ -384,7 +383,6 @@ object TifUiRepository {
             Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
             mapped
         } catch (t: Throwable) {
-            Log.e(TAG, "TEMP_DEBUG: loadGuideWindow FAILED: ${t.message}", t)
             emptyMap()
         }
     }

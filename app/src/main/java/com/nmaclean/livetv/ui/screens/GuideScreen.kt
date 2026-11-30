@@ -284,7 +284,6 @@ fun GuideScreen(
                     .map { prog -> prog to TifUiRepository.classifyEpgGenre(prog.title, prog.summary, ch.name) }
                 ch.id to items
             }
-            android.util.Log.i("GuideScreen", "TEMP_DEBUG: channels=${filteredChannels.size}, guideKeys=${guidePrograms.size}, nonEmptyRows=${result.count { it.value.isNotEmpty() }}, sampleId=${filteredChannels.firstOrNull()?.id} inGuide=${filteredChannels.firstOrNull()?.id?.let { guidePrograms.containsKey(it) }}")
             result
         }
 
