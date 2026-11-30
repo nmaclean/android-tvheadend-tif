@@ -6,96 +6,88 @@ import android.media.tv.TvInputService
 import android.net.Uri
 import android.util.Log
 import android.view.Surface
-import androidx.annotation.OptIn
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.Tracks
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
-import androidx.preference.PreferenceManager
+import org.videolan.libvlc.LibVLC
+import org.videolan.libvlc.Media
+import org.videolan.libvlc.MediaPlayer
 
-@UnstableApi
+/**
+ * Android TV Input Framework (TIF) service for IPTV Stream Input, backed by LibVLC.
+ */
 class IptvTvInputService : TvInputService() {
-    companion object {
-        const val TAG = "IptvTvInputService"
-    }
 
-    private fun isIptvTifEnabled(): Boolean {
-        return PreferenceManager.getDefaultSharedPreferences(this)
-            .getBoolean("iptv_tif_enabled", true)
+    companion object {
+        private const val TAG = "IptvTvInputService"
     }
 
     override fun onCreateSession(inputId: String): Session {
         return IptvSession(this)
     }
 
-    inner class IptvSession(context: Context) : Session(context), Player.Listener {
-        private var player: ExoPlayer? = null
+    private inner class IptvSession(context: Context) : Session(context), MediaPlayer.EventListener {
+        private var libVlc: LibVLC? = null
+        private var mediaPlayer: MediaPlayer? = null
         private var surface: Surface? = null
-        private var currentVolume = 1.0f
+        private var currentStreamUrl: String? = null
 
-        init {
-            setOverlayViewEnabled(false)
+        private fun isIptvTifEnabled(): Boolean {
+            val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(baseContext)
+            return prefs.getBoolean("iptv_tif_enabled", true)
         }
 
-        private fun getOrCreatePlayer(): ExoPlayer {
-            val existing = player
+        private fun getOrCreatePlayer(): MediaPlayer {
+            val existing = mediaPlayer
             if (existing != null) return existing
-            val renderersFactory = androidx.media3.exoplayer.DefaultRenderersFactory(baseContext)
-                .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-                .setEnableDecoderFallback(true)
-            val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                .setBufferDurationsMs(2_500, 15_000, 1_000, 2_000)
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .build()
-            val okHttpClient = okhttp3.OkHttpClient.Builder()
-                .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-            val dataSourceFactory = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(okHttpClient)
-            val extractorsFactory = buildExtractorsFactory()
-            val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
-            val audioAttributes = androidx.media3.common.AudioAttributes.Builder()
-                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
-                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
-                .build()
-            val newPlayer = ExoPlayer.Builder(baseContext, renderersFactory)
-                .setLoadControl(loadControl)
-                .setMediaSourceFactory(mediaSourceFactory)
-                .setAudioAttributes(audioAttributes, true)
-                .build()
-                .apply {
-                    addAnalyticsListener(androidx.media3.exoplayer.util.EventLogger("IptvExoPlayerLogger"))
-                    addListener(this@IptvSession)
-                }
-            player = newPlayer
-            return newPlayer
+
+            val vlc = LibVLC(
+                baseContext,
+                arrayListOf(
+                    "--network-caching=1500",
+                    "--live-caching=1500",
+                    "--clock-jitter=0",
+                    "--clock-synchro=0",
+                    "--no-drop-late-frames",
+                    "--no-skip-frames"
+                )
+            )
+            libVlc = vlc
+
+            val mp = MediaPlayer(vlc).apply {
+                setEventListener(this@IptvSession)
+            }
+            surface?.let { s ->
+                mp.vlcVout.setVideoSurface(s, null)
+                mp.vlcVout.attachViews()
+            }
+            mediaPlayer = mp
+            return mp
         }
 
         override fun onSetSurface(surface: Surface?): Boolean {
             this.surface = surface
-            player?.setVideoSurface(surface)
+            val mp = mediaPlayer ?: return true
+            if (surface != null) {
+                mp.vlcVout.detachViews()
+                mp.vlcVout.setVideoSurface(surface, null)
+                mp.vlcVout.attachViews()
+            } else {
+                mp.vlcVout.detachViews()
+            }
             return true
         }
 
         override fun onSetStreamVolume(volume: Float) {
-            currentVolume = volume
-            player?.volume = volume
+            mediaPlayer?.volume = (volume * 100f).toInt().coerceIn(0, 100)
         }
 
         override fun onSetCaptionEnabled(enabled: Boolean) {
-            // Optional caption handling
+            // Subtitles can be wired here later if needed
         }
 
         override fun onTune(uri: Uri): Boolean {
             Log.i(TAG, "IptvSession onTune: uri=$uri")
             if (!isIptvTifEnabled()) {
                 Log.w(TAG, "IPTV TIF is disabled; blocking tune for $uri")
-                player?.stop()
+                mediaPlayer?.stop()
                 notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
                 return false
             }
@@ -107,163 +99,61 @@ class IptvTvInputService : TvInputService() {
                 notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
                 return false
             }
-            var cleanUrl = resolved.streamUrl.trim().replace("\r", "").replace("\n", "")
-            if (cleanUrl.contains("/stream/channelid/") && cleanUrl.contains("profile=pass")) {
-                cleanUrl = cleanUrl.replace("profile=pass", "profile=htsp")
-            }
+            val cleanUrl = resolved.streamUrl.trim().replace("\r", "").replace("\n", "")
             Log.i(TAG, "IPTV resolved stream url=$cleanUrl")
             currentStreamUrl = cleanUrl
-            recoveryAttempts = 0
 
-            val p = getOrCreatePlayer()
-            p.stop()
-            if (surface != null && surface?.isValid == true) {
-                p.setVideoSurface(surface)
-            }
-
-            val dataSourceFactory = DefaultHttpDataSource.Factory().apply {
-                if (resolved.headers.isNotEmpty()) {
-                    setDefaultRequestProperties(resolved.headers)
-                }
-                setUserAgent("Mozilla/5.0 (Linux; Android 14; ATV) AppleWebKit/537.36")
-            }
-
-            val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, buildExtractorsFactory())
-            val mediaItem = MediaItem.fromUri(Uri.parse(cleanUrl))
-            val mediaSource = mediaSourceFactory.createMediaSource(mediaItem)
-
-            p.setMediaSource(mediaSource, true)
-            p.volume = if (currentVolume > 0.0f) currentVolume else 1.0f
-            p.prepare()
-            p.playWhenReady = true
-
+            playUrl(cleanUrl)
             return true
         }
 
+        private fun playUrl(url: String) {
+            val mp = getOrCreatePlayer()
+            val vlc = libVlc ?: return
+            surface?.let { s ->
+                if (!mp.vlcVout.areViewsAttached()) {
+                    mp.vlcVout.setVideoSurface(s, null)
+                    mp.vlcVout.attachViews()
+                }
+            }
+            val media = Media(vlc, Uri.parse(url)).apply {
+                setHWDecoderEnabled(true, false)
+            }
+            mp.media = media
+            media.release()
+            mp.play()
+        }
+
         override fun onRelease() {
-            player?.removeListener(this)
-            player?.clearVideoSurface()
-            player?.stop()
-            player?.release()
-            player = null
+            mediaPlayer?.let { mp ->
+                mp.setEventListener(null)
+                mp.stop()
+                mp.vlcVout.detachViews()
+                mp.release()
+            }
+            mediaPlayer = null
+            libVlc?.release()
+            libVlc = null
             surface = null
         }
 
-        private fun recoverIptvStream(reason: String) {
-            val url = currentStreamUrl ?: return
-            if (recoveryAttempts >= 3) {
-                Log.w(TAG, "IPTV $reason; max recovery attempts reached")
-                return
-            }
-            recoveryAttempts++
-            Log.w(TAG, "IPTV $reason; re-preparing stream (attempt $recoveryAttempts): $url")
-            player?.let { p ->
-                p.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
-                p.prepare()
-                p.playWhenReady = true
-            }
-        }
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            val stateName = when (playbackState) {
-                Player.STATE_IDLE -> "IDLE"
-                Player.STATE_BUFFERING -> "BUFFERING"
-                Player.STATE_READY -> "READY"
-                Player.STATE_ENDED -> "ENDED"
-                else -> "UNKNOWN($playbackState)"
-            }
-            Log.d(TAG, "IPTV playback state changed to: $stateName")
-            when (playbackState) {
-                Player.STATE_READY -> {
-                    recoveryAttempts = 0
+        override fun onEvent(event: MediaPlayer.Event) {
+            when (event.type) {
+                MediaPlayer.Event.Playing,
+                MediaPlayer.Event.Vout -> {
+                    Log.i(TAG, "LibVLC playback started / Vout ready for $currentStreamUrl")
                     notifyVideoAvailable()
                 }
-                Player.STATE_BUFFERING -> {
-                    notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
+                MediaPlayer.Event.Buffering -> {
+                    if (event.buffering < 100f) {
+                        notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
+                    }
                 }
-                Player.STATE_ENDED -> {
-                    recoverIptvStream("unexpected STATE_ENDED")
+                MediaPlayer.Event.EncounteredError -> {
+                    Log.e(TAG, "LibVLC EncounteredError for $currentStreamUrl")
+                    notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
                 }
             }
-        }
-
-        override fun onTimeShiftPause() {
-            val p = player ?: return
-            if (p.isCurrentMediaItemSeekable) {
-                p.pause()
-            }
-        }
-
-        override fun onTimeShiftResume() {
-            val p = player ?: return
-            p.play()
-        }
-
-        override fun onTimeShiftSeekTo(timeMs: Long) {
-            val p = player ?: return
-            if (p.isCurrentMediaItemSeekable) {
-                p.seekTo(timeMs)
-            }
-        }
-
-        override fun onTimeShiftGetCurrentPosition(): Long {
-            val p = player ?: return TvInputManager.TIME_SHIFT_INVALID_TIME
-            return if (p.isCurrentMediaItemSeekable) p.currentPosition else TvInputManager.TIME_SHIFT_INVALID_TIME
-        }
-
-        override fun onTracksChanged(tracks: Tracks) {
-            val summary = tracks.groups.joinToString("; ") { group ->
-                val fmt = if (group.length > 0) group.getTrackFormat(0).sampleMimeType else "unknown"
-                "type=${group.type},mime=$fmt,selected=${group.isSelected}"
-            }
-            Log.i(TAG, "IPTV ExoPlayer tracks: $summary")
-        }
-
-        private fun buildExtractorsFactory(): androidx.media3.extractor.ExtractorsFactory {
-            return DefaultExtractorsFactory()
-                .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
-                .setTsExtractorTimestampSearchBytes(2 * 1024 * 1024)
-        }
-
-        private var currentStreamUrl: String? = null
-        private var recoveryAttempts = 0
-
-        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            Log.e(TAG, "IPTV ExoPlayer error [code=${error.errorCode}, message=${error.message}]", error)
-            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
-
-            if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                player?.let { p ->
-                    p.seekToDefaultPosition()
-                    p.stop()
-                    p.prepare()
-                    p.playWhenReady = true
-                }
-                return
-            }
-            if ((error.cause is IllegalStateException || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) && recoveryAttempts < 3) {
-                recoveryAttempts++
-                player?.let { p ->
-                    p.stop()
-                    p.prepare()
-                    p.playWhenReady = true
-                }
-                return
-            }
-            val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
-            if (isCodecReinit && recoveryAttempts < 3) {
-                recoveryAttempts++
-                player?.let { p ->
-                    p.stop()
-                    p.prepare()
-                    p.playWhenReady = true
-                }
-                return
-            }
-            player?.let { p ->
-                p.stop()
-            }
-            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
         }
     }
 }
