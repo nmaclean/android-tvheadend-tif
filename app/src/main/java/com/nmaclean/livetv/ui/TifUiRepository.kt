@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
  */
 object TifUiRepository {
     private const val TAG = "TifUiRepository"
-    private const val EPG_CACHE_TTL_MS = 120_000L
+    private const val EPG_CACHE_TTL_MS = 300_000L
 
     @Volatile
     private var cachedCurrentEpg: Map<Long, EpgRepository.ChannelEpg> = emptyMap()

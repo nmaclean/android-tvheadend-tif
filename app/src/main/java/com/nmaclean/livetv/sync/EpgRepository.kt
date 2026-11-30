@@ -173,7 +173,49 @@ object EpgRepository {
     ): Map<Long, List<ProgramInfo>> {
         val map = ConcurrentHashMap<Long, MutableList<ProgramInfo>>()
 
-        // Fast path: single windowed query across TvContract.Programs.CONTENT_URI
+        val channelIds = targetChannelIds?.takeIf { it.isNotEmpty() } ?: mutableListOf<Long>().also { list ->
+            try {
+                context.contentResolver.query(
+                    TvContract.Channels.CONTENT_URI,
+                    arrayOf(TvContract.Channels._ID),
+                    null,
+                    null,
+                    null
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndex(TvContract.Channels._ID)
+                    while (cursor.moveToNext()) {
+                        if (idCol >= 0) {
+                            val chId = cursor.getLong(idCol)
+                            if (chId > 0) list.add(chId)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error querying channels for EPG window", e)
+            }
+        }
+
+        // Parallel indexed window queries per channel for maximum performance & zero video playback lag
+        if (channelIds.isNotEmpty()) {
+            runBlocking(Dispatchers.IO) {
+                channelIds.map { chId ->
+                    async {
+                        val progs = getProgramsForChannel(context, chId, startWindowMs, endWindowMs)
+                        if (progs.isNotEmpty()) {
+                            map[chId] = progs.toMutableList()
+                        }
+                    }
+                }.awaitAll()
+            }
+        }
+
+        if (map.isNotEmpty()) {
+            map.values.forEach { it.sortBy { p -> p.startTimeMs } }
+            Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}): ${map.size} channels, ${map.values.sumOf { it.size }} programs")
+            return map
+        }
+
+        // Fallback: bulk query across TvContract.Programs.CONTENT_URI
         val projection = arrayOf(
             TvContract.Programs._ID,
             TvContract.Programs.COLUMN_CHANNEL_ID,
@@ -188,8 +230,6 @@ object EpgRepository {
         val selectionArgs = arrayOf(startWindowMs.toString(), endWindowMs.toString())
         val sortOrder = "${TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS} ASC"
 
-        // TvProvider on Android 14+ rejects selection on Programs.CONTENT_URI; query without selection and filter in Kotlin.
-        Log.i(TAG, "getAllProgramsInWindow: starting bulk query (targetChannels=${targetChannelIds?.size})")
         try {
             val useSelection = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
             context.contentResolver.query(
@@ -224,46 +264,14 @@ object EpgRepository {
                 }
             }
         } catch (e: Exception) {
-            Log.d(TAG, "Bulk Programs.CONTENT_URI query unavailable, falling back to per-channel queries: ${e.message}")
+            Log.d(TAG, "Bulk Programs.CONTENT_URI fallback unavailable: ${e.message}")
         }
-        Log.i(TAG, "getAllProgramsInWindow: bulk query done (mapSize=${map.size}), starting fallback if empty")
 
         if (map.isNotEmpty()) {
             map.values.forEach { it.sortBy { p -> p.startTimeMs } }
-            Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}): ${map.size} channels, ${map.values.sumOf { it.size }} programs")
-            return map
+            Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
         }
 
-        val channelIds = targetChannelIds?.takeIf { it.isNotEmpty() } ?: mutableListOf<Long>().also { list ->
-            try {
-                context.contentResolver.query(
-                    TvContract.Channels.CONTENT_URI,
-                    arrayOf(TvContract.Channels._ID),
-                    null,
-                    null,
-                    null
-                )?.use { cursor ->
-                    val idCol = cursor.getColumnIndex(TvContract.Channels._ID)
-                    while (cursor.moveToNext()) {
-                        if (idCol >= 0) {
-                            val chId = cursor.getLong(idCol)
-                            if (chId > 0) list.add(chId)
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error querying channels for EPG window", e)
-            }
-        }
-
-        for (chId in channelIds) {
-            val progs = getProgramsForChannel(context, chId, startWindowMs, endWindowMs)
-            if (progs.isNotEmpty()) {
-                map[chId] = progs.toMutableList()
-            }
-        }
-
-        Log.i(TAG, "getAllProgramsInWindow(${startWindowMs}..${endWindowMs}) fallback: ${map.size} channels, ${map.values.sumOf { it.size }} programs")
         return map
     }
 
