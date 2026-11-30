@@ -90,18 +90,24 @@ class IptvTvInputService : TvInputService() {
                                 override fun track(id: Int, type: Int): androidx.media3.extractor.TrackOutput {
                                     val orig = extractorOutput.track(id, type)
                                     return object : androidx.media3.extractor.TrackOutput by orig {
+                                        private var profile = 2 // AAC-LC default
                                         private var sampleRateIdx = 3 // 48000 Hz default
                                         private var channelCount = 2
                                         private val frameBuf = java.io.ByteArrayOutputStream()
                                         override fun format(format: androidx.media3.common.Format) {
-                                            channelCount = format.channelCount.coerceIn(1, 7)
-                                            sampleRateIdx = when (format.sampleRate) {
-                                                96000 -> 0; 88200 -> 1; 64000 -> 2; 48000 -> 3
-                                                44100 -> 4; 32000 -> 5; 24000 -> 6; 22050 -> 7
-                                                16000 -> 8; 12000 -> 9; 11025 -> 10; 8000 -> 11
-                                                else -> 3
+                                            val asc = format.initializationData.firstOrNull()
+                                            if (asc != null && asc.size >= 2) {
+                                                val b0 = asc[0].toInt() and 0xFF
+                                                val b1 = asc[1].toInt() and 0xFF
+                                                profile = (b0 shr 3) and 0x1F
+                                                sampleRateIdx = ((b0 and 0x07) shl 1) or ((b1 shr 7) and 0x01)
+                                                channelCount = (b1 shr 3) and 0x0F
                                             }
-                                            orig.format(format)
+                                            val adtsFormat = format.buildUpon()
+                                                .setSampleMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC)
+                                                .setInitializationData(emptyList())
+                                                .build()
+                                            orig.format(adtsFormat)
                                         }
                                         override fun sampleData(
                                             input: androidx.media3.common.DataReader,
@@ -142,7 +148,7 @@ class IptvTvInputService : TvInputService() {
                                                 val adts = ByteArray(7)
                                                 adts[0] = 0xFF.toByte()
                                                 adts[1] = 0xF1.toByte()
-                                                adts[2] = ((1 shl 6) or (sampleRateIdx shl 2) or (channelCount shr 2)).toByte()
+                                                adts[2] = (((profile - 1) shl 6) or (sampleRateIdx shl 2) or (channelCount shr 2)).toByte()
                                                 adts[3] = (((channelCount and 3) shl 6) or (fullLen shr 11)).toByte()
                                                 adts[4] = ((fullLen shr 3) and 0xFF).toByte()
                                                 adts[5] = (((fullLen and 7) shl 5) or 0x1F).toByte()
