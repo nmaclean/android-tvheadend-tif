@@ -59,11 +59,17 @@ class IptvTvInputService : TvInputService() {
             val dataSourceFactory = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(okHttpClient)
             val extractorsFactory = buildExtractorsFactory()
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
+            val audioAttributes = androidx.media3.common.AudioAttributes.Builder()
+                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MOVIE)
+                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                .build()
             val newPlayer = ExoPlayer.Builder(baseContext, renderersFactory)
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(mediaSourceFactory)
+                .setAudioAttributes(audioAttributes, true)
                 .build()
                 .apply {
+                    addAnalyticsListener(androidx.media3.exoplayer.util.EventLogger("IptvExoPlayerLogger"))
                     addListener(this@IptvSession)
                 }
             player = newPlayer
