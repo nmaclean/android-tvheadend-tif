@@ -66,9 +66,117 @@ class IptvTvInputService : TvInputService() {
                 .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
                 .build()
             val dataSourceFactory = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(okHttpClient)
-            val extractorsFactory = DefaultExtractorsFactory()
+            val baseExtractorsFactory = DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
                 .setTsExtractorTimestampSearchBytes(2 * 1024 * 1024)
+            val defaultTsFactory = DefaultTsPayloadReaderFactory(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
+            val customTsFactory = object : androidx.media3.extractor.ts.TsPayloadReader.Factory {
+                override fun createInitialPayloadReaders() = defaultTsFactory.createInitialPayloadReaders()
+                override fun createPayloadReader(
+                    streamType: Int,
+                    esInfo: androidx.media3.extractor.ts.TsPayloadReader.EsInfo
+                ): androidx.media3.extractor.ts.TsPayloadReader? {
+                    val reader = defaultTsFactory.createPayloadReader(streamType, esInfo) ?: return null
+                    if (streamType != androidx.media3.extractor.ts.TsExtractor.TS_STREAM_TYPE_AAC_LATM) {
+                        return reader
+                    }
+                    return object : androidx.media3.extractor.ts.TsPayloadReader {
+                        override fun init(
+                            timestampAdjuster: androidx.media3.common.util.TimestampAdjuster,
+                            extractorOutput: androidx.media3.extractor.ExtractorOutput,
+                            idGenerator: androidx.media3.extractor.ts.TsPayloadReader.TrackIdGenerator
+                        ) {
+                            val wrappedOutput = object : androidx.media3.extractor.ExtractorOutput {
+                                override fun track(id: Int, type: Int): androidx.media3.extractor.TrackOutput {
+                                    val orig = extractorOutput.track(id, type)
+                                    return object : androidx.media3.extractor.TrackOutput by orig {
+                                        private var sampleRateIdx = 3 // 48000 Hz default
+                                        private var channelCount = 2
+                                        private val frameBuf = java.io.ByteArrayOutputStream()
+                                        override fun format(format: androidx.media3.common.Format) {
+                                            channelCount = format.channelCount.coerceIn(1, 7)
+                                            sampleRateIdx = when (format.sampleRate) {
+                                                96000 -> 0; 88200 -> 1; 64000 -> 2; 48000 -> 3
+                                                44100 -> 4; 32000 -> 5; 24000 -> 6; 22050 -> 7
+                                                16000 -> 8; 12000 -> 9; 11025 -> 10; 8000 -> 11
+                                                else -> 3
+                                            }
+                                            orig.format(format)
+                                        }
+                                        override fun sampleData(
+                                            input: androidx.media3.common.DataReader,
+                                            length: Int,
+                                            allowEndOfInput: Boolean,
+                                            sampleDataPart: Int
+                                        ): Int {
+                                            val tmp = ByteArray(length)
+                                            val read = input.read(tmp, 0, length)
+                                            if (read > 0) frameBuf.write(tmp, 0, read)
+                                            return read
+                                        }
+                                        override fun sampleData(
+                                            data: androidx.media3.common.util.ParsableByteArray,
+                                            length: Int,
+                                            sampleDataPart: Int
+                                        ) {
+                                            val tmp = ByteArray(length)
+                                            data.readBytes(tmp, 0, length)
+                                            frameBuf.write(tmp, 0, length)
+                                        }
+                                        override fun sampleMetadata(
+                                            timeUs: Long,
+                                            flags: Int,
+                                            size: Int,
+                                            offset: Int,
+                                            cryptoData: androidx.media3.extractor.TrackOutput.CryptoData?
+                                        ) {
+                                            val raw = frameBuf.toByteArray()
+                                            frameBuf.reset()
+                                            val hasAdts = raw.size >= 2 &&
+                                                (raw[0].toInt() and 0xFF) == 0xFF &&
+                                                (raw[1].toInt() and 0xF0) == 0xF0
+                                            val outBytes = if (hasAdts || raw.isEmpty()) {
+                                                raw
+                                            } else {
+                                                val fullLen = raw.size + 7
+                                                val adts = ByteArray(7)
+                                                adts[0] = 0xFF.toByte()
+                                                adts[1] = 0xF1.toByte()
+                                                adts[2] = ((1 shl 6) or (sampleRateIdx shl 2) or (channelCount shr 2)).toByte()
+                                                adts[3] = (((channelCount and 3) shl 6) or (fullLen shr 11)).toByte()
+                                                adts[4] = ((fullLen shr 3) and 0xFF).toByte()
+                                                adts[5] = (((fullLen and 7) shl 5) or 0x1F).toByte()
+                                                adts[6] = 0xFC.toByte()
+                                                adts + raw
+                                            }
+                                            if (outBytes.isNotEmpty()) {
+                                                orig.sampleData(androidx.media3.common.util.ParsableByteArray(outBytes), outBytes.size)
+                                                orig.sampleMetadata(timeUs, flags, outBytes.size, 0, cryptoData)
+                                            }
+                                        }
+                                    }
+                                }
+                                override fun endTracks() = extractorOutput.endTracks()
+                                override fun seekMap(seekMap: androidx.media3.extractor.SeekMap) = extractorOutput.seekMap(seekMap)
+                            }
+                            reader.init(timestampAdjuster, wrappedOutput, idGenerator)
+                        }
+                        override fun seek() = reader.seek()
+                        override fun consume(data: androidx.media3.common.util.ParsableByteArray, flags: Int) = reader.consume(data, flags)
+                    }
+                }
+            }
+            val extractorsFactory = androidx.media3.extractor.ExtractorsFactory {
+                baseExtractorsFactory.createExtractors().map { ext ->
+                    if (ext is androidx.media3.extractor.ts.TsExtractor) {
+                        androidx.media3.extractor.ts.TsExtractor(
+                            androidx.media3.extractor.ts.TsExtractor.MODE_SINGLE_PMT,
+                            androidx.media3.extractor.text.SubtitleParser.Factory.UNSUPPORTED,
+                            customTsFactory
+                        )
+                    } else ext
+                }.toTypedArray()
+            }
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
             val newPlayer = ExoPlayer.Builder(baseContext, renderersFactory)
                 .setLoadControl(loadControl)
