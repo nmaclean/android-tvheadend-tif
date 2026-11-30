@@ -62,6 +62,7 @@ fun TrackSelectionOverlay(
     selectedSubtitleId: String?,
     onSelectAudio: (String) -> Unit,
     onSelectSubtitle: (String?) -> Unit,
+    onOpenSubtitleStyle: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -160,13 +161,26 @@ fun TrackSelectionOverlay(
 
                 // Subtitles Column
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "SUBTITLES",
-                        color = MidnightCyanTokens.CyanAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "SUBTITLES",
+                            color = MidnightCyanTokens.CyanAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp
+                        )
+                        if (onOpenSubtitleStyle != null) {
+                            TvPillButton(
+                                label = "Style ⚙️",
+                                selected = false,
+                                onClick = onOpenSubtitleStyle
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(10.dp))
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(8.dp),

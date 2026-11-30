@@ -140,6 +140,7 @@ class TvPlayerActivity : FragmentActivity() {
     private val guideWindowStartState = mutableLongStateOf(System.currentTimeMillis() - 30 * 60_000L)
 
     private val trackOverlayVisibleState = mutableStateOf(false)
+    private val subtitleStyleModalVisibleState = mutableStateOf(false)
     private val audioTrackOptionsState = mutableStateOf<List<TrackOption>>(emptyList())
     private val selectedAudioIdState = mutableStateOf<String?>(null)
     private val subtitleTrackOptionsState = mutableStateOf<List<TrackOption>>(emptyList())
@@ -158,6 +159,7 @@ class TvPlayerActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.nmaclean.livetv.ui.theme.SubtitleStylePreferences.init(this)
         setContentView(R.layout.activity_tv_player)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -250,6 +252,7 @@ class TvPlayerActivity : FragmentActivity() {
                 }
 
                 val anyOverlayActive = trackOverlayVisibleState.value ||
+                    subtitleStyleModalVisibleState.value ||
                     guideProgramModalState.value != null ||
                     guideOverlayVisibleState.value ||
                     osdVisibleState.value
@@ -442,7 +445,26 @@ class TvPlayerActivity : FragmentActivity() {
                                 }
                                 selectedSubtitleIdState.value = trackId
                             },
+                            onOpenSubtitleStyle = {
+                                trackOverlayVisibleState.value = false
+                                subtitleStyleModalVisibleState.value = true
+                            },
                             onDismiss = { trackOverlayVisibleState.value = false }
+                        )
+                    }
+
+                    if (subtitleStyleModalVisibleState.value) {
+                        val subStyleState = com.nmaclean.livetv.ui.theme.SubtitleStylePreferences.styleFlow.collectAsState().value
+                        com.nmaclean.livetv.ui.components.SubtitleStyleModal(
+                            currentState = subStyleState,
+                            onSave = {
+                                subtitleStyleModalVisibleState.value = false
+                                trackOverlayVisibleState.value = true
+                            },
+                            onDismiss = {
+                                subtitleStyleModalVisibleState.value = false
+                                trackOverlayVisibleState.value = true
+                            }
                         )
                     }
                 }
@@ -1102,6 +1124,11 @@ class TvPlayerActivity : FragmentActivity() {
     }
 
     private fun consumeOverlayBackPress(): Boolean {
+        if (subtitleStyleModalVisibleState.value) {
+            subtitleStyleModalVisibleState.value = false
+            trackOverlayVisibleState.value = true
+            return true
+        }
         if (trackOverlayVisibleState.value) {
             trackOverlayVisibleState.value = false
             return true
