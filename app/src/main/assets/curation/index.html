@@ -324,7 +324,7 @@
                 const logoHtml = c.logoUrl ? `<img src="${escapeHtml(c.logoUrl)}" style="height:24px; max-width:36px; object-fit:contain; vertical-align:middle; border-radius:3px;" onerror="this.style.display='none'">` : '<span style="color:var(--text-secondary); font-size:0.8rem;">-</span>';
                 html += `<tr>
                     <td><input type="checkbox" class="row-checkbox" data-id="${c.suggestedId}" ${isChecked ? 'checked' : ''}></td>
-                    <td>${c.index}</td>
+                    <td>${escapeHtml(c.channelNumber || String(c.index))}</td>
                     <td>${logoHtml}</td>
                     <td><strong>${escapeHtml(c.name)}</strong></td>
                     <td>${escapeHtml(c.group)}</td>
@@ -502,6 +502,7 @@
                     group: c.group,
                     logoUrl: c.logoUrl,
                     tvgId: c.tvgId,
+                    channelNumber: c.channelNumber,
                     streamUrl: c.streamUrl,
                     headers: c.headers
                 }));
