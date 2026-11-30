@@ -237,7 +237,15 @@ class LanCurationServer(
                         post("/api/allowlist") {
                             try {
                                 val req = call.receive<SaveAllowlistRequest>()
-                                val snapshot = repository.save(req.channels, req.confirmEmpty)
+                                val candidateByUrl = currentParseResult?.candidates?.associateBy { it.streamUrl }.orEmpty()
+                                val candidateById = currentParseResult?.candidates?.associateBy { it.suggestedId }.orEmpty()
+                                val enrichedChannels = req.channels.map { ch ->
+                                    if (ch.channelNumber.isNullOrBlank()) {
+                                        val fallbackNum = candidateByUrl[ch.streamUrl]?.channelNumber ?: candidateById[ch.id]?.channelNumber
+                                        if (!fallbackNum.isNullOrBlank()) ch.copy(channelNumber = fallbackNum) else ch
+                                    } else ch
+                                }
+                                val snapshot = repository.save(enrichedChannels, req.confirmEmpty)
                                 onAllowlistUpdated?.invoke(snapshot.channels)
                                 call.respond(snapshot)
                             } catch (e: IllegalArgumentException) {
