@@ -349,7 +349,8 @@ object TifUiRepository {
         forceRefresh: Boolean = false
     ): Map<Long, List<EpgRepository.ProgramInfo>> = withContext(Dispatchers.IO) {
         Log.i(TAG, "loadGuideWindow: START channels=${channels.size} forceRefresh=$forceRefresh")
-        if (!isTvheadendTifEnabled(context)) {
+        try {
+        if (channels.isEmpty()) {
             cachedGuidePrograms = emptyMap()
             cachedGuideAtMs = 0L
             return@withContext emptyMap()
@@ -376,12 +377,16 @@ object TifUiRepository {
                 mapped[channelId] = list
             }
         }
-        if (mapped.isNotEmpty()) {
-            cachedGuidePrograms = mapped
-            cachedGuideAtMs = System.currentTimeMillis()
+            if (mapped.isNotEmpty()) {
+                cachedGuidePrograms = mapped
+                cachedGuideAtMs = System.currentTimeMillis()
+            }
+            Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
+            mapped
+        } catch (t: Throwable) {
+            Log.e(TAG, "TEMP_DEBUG: loadGuideWindow FAILED: ${t.message}", t)
+            emptyMap()
         }
-        Log.i(TAG, "loadGuideWindow: channels=${channels.size}, rawChannels=${rawByDbId.size}, mappedChannels=${mapped.size}, totalPrograms=${mapped.values.sumOf { it.size }}")
-        mapped
     }
 
     private fun buildChannelToDbIdMap(context: Context, channels: List<TvhChannel>): Map<Long, Long> {
