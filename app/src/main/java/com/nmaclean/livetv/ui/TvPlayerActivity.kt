@@ -256,12 +256,23 @@ class TvPlayerActivity : FragmentActivity() {
                 BackHandler(enabled = anyOverlayActive) {
                     consumeOverlayBackPress()
                 }
+                val currentOsdChannel = osdChannelState.value
+                val canRecordCurrentChannel = remember(currentOsdChannel?.id, currentOsdChannel?.inputId) {
+                    if (currentOsdChannel != null) {
+                        val caps = com.nmaclean.livetv.model.ChannelCapabilitiesResolver.resolve(currentOsdChannel)
+                        caps.canRecord && (currentOsdChannel.inputId.isBlank() || TifUiRepository.canRecordInput(this@TvPlayerActivity, currentOsdChannel.inputId))
+                    } else {
+                        false
+                    }
+                }
+
                 Box(modifier = Modifier.fillMaxSize()) {
                     PlayerOsdOverlay(
                         visible = osdVisibleState.value && !guideOverlayVisibleState.value && !trackOverlayVisibleState.value,
                         isTuning = isTuningState.value,
                         isPaused = isPausedState.value,
                         isRecording = isCurrentChannelRecording,
+                        canRecord = canRecordCurrentChannel,
                         interactionTick = osdInteractionTickState.intValue,
                         currentChannel = osdChannelState.value,
                         currentEpg = osdCurrentEpgState.value,

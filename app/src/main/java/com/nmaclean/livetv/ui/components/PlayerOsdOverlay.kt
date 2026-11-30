@@ -69,6 +69,7 @@ fun PlayerOsdOverlay(
     isTuning: Boolean = false,
     isPaused: Boolean = false,
     isRecording: Boolean = false,
+    canRecord: Boolean = true,
     interactionTick: Int,
     currentChannel: TvhChannel?,
     currentEpg: EpgRepository.ChannelEpg?,
@@ -158,7 +159,7 @@ fun PlayerOsdOverlay(
                             letterSpacing = 0.8.sp
                         )
                     }
-                    if (isRecording) {
+                    if (canRecord && isRecording) {
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
@@ -366,12 +367,14 @@ fun PlayerOsdOverlay(
                             onClick = onTogglePause,
                             modifier = pillDownModifier
                         )
-                        TvPillButton(
-                            label = if (isRecording) "Recording ✓" else "Record",
-                            selected = isRecording,
-                            onClick = onToggleRecord,
-                            modifier = pillDownModifier
-                        )
+                        if (canRecord) {
+                            TvPillButton(
+                                label = if (isRecording) "Recording ✓" else "Record",
+                                selected = isRecording,
+                                onClick = onToggleRecord,
+                                modifier = pillDownModifier
+                            )
+                        }
                         TvPillButton(
                             label = "Guide",
                             selected = false,
