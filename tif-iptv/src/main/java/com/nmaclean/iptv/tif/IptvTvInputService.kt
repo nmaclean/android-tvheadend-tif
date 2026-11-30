@@ -107,7 +107,10 @@ class IptvTvInputService : TvInputService() {
                 notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
                 return false
             }
-            val cleanUrl = resolved.streamUrl.trim().replace("\r", "").replace("\n", "")
+            var cleanUrl = resolved.streamUrl.trim().replace("\r", "").replace("\n", "")
+            if (cleanUrl.contains("/stream/channelid/") && cleanUrl.contains("profile=pass")) {
+                cleanUrl = cleanUrl.replace("profile=pass", "profile=htsp")
+            }
             Log.i(TAG, "IPTV resolved stream url=$cleanUrl")
             currentStreamUrl = cleanUrl
             recoveryAttempts = 0
@@ -126,13 +129,8 @@ class IptvTvInputService : TvInputService() {
             }
 
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, buildExtractorsFactory())
-            val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(cleanUrl))
-            if (cleanUrl.contains("matroska") || cleanUrl.contains("mkv")) {
-                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MATROSKA)
-            } else {
-                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MP2T)
-            }
-            val mediaSource = mediaSourceFactory.createMediaSource(mediaItemBuilder.build())
+            val mediaItem = MediaItem.fromUri(Uri.parse(cleanUrl))
+            val mediaSource = mediaSourceFactory.createMediaSource(mediaItem)
 
             p.setMediaSource(mediaSource, true)
             p.volume = if (currentVolume > 0.0f) currentVolume else 1.0f
