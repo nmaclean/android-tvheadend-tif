@@ -14,8 +14,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import android.content.ComponentName
-import android.media.tv.TvContract
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.preference.PreferenceManager
@@ -38,13 +36,6 @@ class IptvTvInputService : TvInputService() {
     inner class IptvSession(context: Context) : Session(context), Player.Listener {
         private var player: ExoPlayer? = null
         private var surface: Surface? = null
-        private val watchdogHandler = android.os.Handler(android.os.Looper.getMainLooper())
-        private var startupWatchdogRunnable: Runnable? = null
-
-        private fun cancelStartupWatchdog() {
-            startupWatchdogRunnable?.let { watchdogHandler.removeCallbacks(it) }
-            startupWatchdogRunnable = null
-        }
         private var currentVolume = 1.0f
 
         init {
@@ -73,8 +64,8 @@ class IptvTvInputService : TvInputService() {
                 .setMediaSourceFactory(mediaSourceFactory)
                 .build()
                 .apply {
-                addListener(this@IptvSession)
-            }
+                    addListener(this@IptvSession)
+                }
             player = newPlayer
             return newPlayer
         }
@@ -93,8 +84,6 @@ class IptvTvInputService : TvInputService() {
         override fun onSetCaptionEnabled(enabled: Boolean) {
             // Optional caption handling
         }
-
-        private var matroskaFallbackAttempted = false
 
         override fun onTune(uri: Uri): Boolean {
             Log.i(TAG, "IptvSession onTune: uri=$uri")
@@ -116,33 +105,6 @@ class IptvTvInputService : TvInputService() {
             Log.i(TAG, "IPTV resolved stream url=$cleanUrl")
             currentStreamUrl = cleanUrl
             recoveryAttempts = 0
-            matroskaFallbackAttempted = false
-            hasReachedReadyState = false
-            cancelStartupWatchdog()
-
-            if (cleanUrl.contains("profile=pass")) {
-                val r = Runnable {
-                    val url = currentStreamUrl
-                    if (!hasReachedReadyState && !matroskaFallbackAttempted && url != null && url.contains("profile=pass")) {
-                        matroskaFallbackAttempted = true
-                        val fallbackUrl = url.replace("profile=pass", "profile=matroska")
-                        currentStreamUrl = fallbackUrl
-                        Log.w(TAG, "Startup watchdog (3.5s): profile=pass stalled in BUFFERING. Action: falling back to profile=matroska: $fallbackUrl")
-                        player?.let { p ->
-                            p.stop()
-                            val fallbackItem = MediaItem.Builder()
-                                .setUri(Uri.parse(fallbackUrl))
-                                .setMimeType(androidx.media3.common.MimeTypes.VIDEO_MATROSKA)
-                                .build()
-                            p.setMediaItem(fallbackItem)
-                            p.prepare()
-                            p.playWhenReady = true
-                        }
-                    }
-                }
-                startupWatchdogRunnable = r
-                watchdogHandler.postDelayed(r, 3500L)
-            }
 
             val p = getOrCreatePlayer()
             p.stop()
@@ -183,14 +145,6 @@ class IptvTvInputService : TvInputService() {
             surface = null
         }
 
-        private var hasReachedReadyState = false
-        private var bufferingWatchdogRunnable: Runnable? = null
-
-        private fun cancelBufferingWatchdog() {
-            bufferingWatchdogRunnable?.let { watchdogHandler.removeCallbacks(it) }
-            bufferingWatchdogRunnable = null
-        }
-
         private fun recoverIptvStream(reason: String) {
             val url = currentStreamUrl ?: return
             if (recoveryAttempts >= 3) {
@@ -217,34 +171,15 @@ class IptvTvInputService : TvInputService() {
             Log.d(TAG, "IPTV playback state changed to: $stateName")
             when (playbackState) {
                 Player.STATE_READY -> {
-                    hasReachedReadyState = true
                     recoveryAttempts = 0
-                    cancelBufferingWatchdog()
-                    cancelStartupWatchdog()
-                    Log.i(TAG, "IPTV stream ready and playing. Action: notifying video available.")
                     notifyVideoAvailable()
                 }
                 Player.STATE_BUFFERING -> {
-                    if (hasReachedReadyState) {
-                        Log.w(TAG, "IPTV stream rebuffering. Action: notifying buffering state and scheduling recovery watchdog (>5s).")
-                        notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
-                        cancelBufferingWatchdog()
-                        val r = Runnable {
-                            if (player?.playbackState == Player.STATE_BUFFERING) {
-                                Log.w(TAG, "IPTV buffering exceeded 5s. Action: triggering stream re-preparation / recovery.")
-                                recoverIptvStream("mid-stream STATE_BUFFERING >5s")
-                            }
-                        }
-                        bufferingWatchdogRunnable = r
-                        watchdogHandler.postDelayed(r, 5_000L)
-                    }
+                    notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
                 }
                 Player.STATE_ENDED -> {
-                    Log.w(TAG, "IPTV stream ended unexpectedly. Action: attempting stream recovery.")
-                    cancelBufferingWatchdog()
                     recoverIptvStream("unexpected STATE_ENDED")
                 }
-                else -> cancelBufferingWatchdog()
             }
         }
 
@@ -281,48 +216,19 @@ class IptvTvInputService : TvInputService() {
         }
 
         private fun buildExtractorsFactory(): androidx.media3.extractor.ExtractorsFactory {
-            val baseExtractorsFactory = DefaultExtractorsFactory()
+            return DefaultExtractorsFactory()
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
                 .setTsExtractorTimestampSearchBytes(2 * 1024 * 1024)
-            return androidx.media3.extractor.ExtractorsFactory {
-                val tsExtractor = androidx.media3.extractor.ts.TsExtractor(
-                    androidx.media3.extractor.ts.TsExtractor.MODE_SINGLE_PMT,
-                    androidx.media3.common.util.TimestampAdjuster(0),
-                    AdtsWrappingTsPayloadReaderFactory()
-                )
-                val fallbacks = baseExtractorsFactory.createExtractors()
-                    .filterNot { it is androidx.media3.extractor.ts.TsExtractor }
-                (listOf(tsExtractor) + fallbacks).toTypedArray()
-            }
         }
 
         private var currentStreamUrl: String? = null
         private var recoveryAttempts = 0
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            Log.e(TAG, "IPTV ExoPlayer error [code=${error.errorCode}, message=${error.message}]. Action: notifying buffering state and evaluating recovery.", error)
+            Log.e(TAG, "IPTV ExoPlayer error [code=${error.errorCode}, message=${error.message}]", error)
             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
 
-            if (currentStreamUrl?.contains("profile=pass") == true && !matroskaFallbackAttempted) {
-                matroskaFallbackAttempted = true
-                val fallbackUrl = currentStreamUrl!!.replace("profile=pass", "profile=matroska")
-                currentStreamUrl = fallbackUrl
-                Log.w(TAG, "IPTV player error on profile=pass. Action: falling back to profile=matroska: $fallbackUrl")
-                player?.let { p ->
-                    p.stop()
-                    val fallbackItem = MediaItem.Builder()
-                        .setUri(Uri.parse(fallbackUrl))
-                        .setMimeType(androidx.media3.common.MimeTypes.VIDEO_MATROSKA)
-                        .build()
-                    p.setMediaItem(fallbackItem)
-                    p.prepare()
-                    p.playWhenReady = true
-                }
-                return
-            }
-
             if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                Log.w(TAG, "IPTV behind live window. Action: seeking to default position and re-preparing stream.")
                 player?.let { p ->
                     p.seekToDefaultPosition()
                     p.stop()
@@ -332,22 +238,7 @@ class IptvTvInputService : TvInputService() {
                 return
             }
             if ((error.cause is IllegalStateException || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) && recoveryAttempts < 3) {
-                val delayMs = if (recoveryAttempts == 0) 500L else 1500L
                 recoveryAttempts++
-                Log.w(TAG, "IPTV playback starvation / network error (attempt $recoveryAttempts/3). Action: retrying playback in ${delayMs}ms. Check network connection or upstream server.")
-                watchdogHandler.postDelayed({
-                    player?.let { p ->
-                        p.stop()
-                        p.prepare()
-                        p.playWhenReady = true
-                    }
-                }, delayMs)
-                return
-            }
-            val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
-            if (isCodecReinit && recoveryAttempts < 3) {
-                recoveryAttempts++
-                Log.w(TAG, "IPTV decoder reinitialization needed (attempt $recoveryAttempts/3). Action: stopping and re-preparing player.")
                 player?.let { p ->
                     p.stop()
                     p.prepare()
@@ -355,7 +246,16 @@ class IptvTvInputService : TvInputService() {
                 }
                 return
             }
-            Log.e(TAG, "IPTV unrecoverable playback error. Action: stopping player and marking video unavailable (reason=UNKNOWN). Check stream URL validity and decoder support.")
+            val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
+            if (isCodecReinit && recoveryAttempts < 3) {
+                recoveryAttempts++
+                player?.let { p ->
+                    p.stop()
+                    p.prepare()
+                    p.playWhenReady = true
+                }
+                return
+            }
             player?.let { p ->
                 p.stop()
             }
