@@ -130,11 +130,8 @@ class IptvTvInputService : TvInputService() {
             }
 
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, buildExtractorsFactory())
-            val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(cleanUrl))
-            if (cleanUrl.contains("profile=pass-clean") || cleanUrl.contains("profile=pass")) {
-                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MP2T)
-            }
-            val mediaSource = mediaSourceFactory.createMediaSource(mediaItemBuilder.build())
+            val mediaItem = MediaItem.fromUri(Uri.parse(cleanUrl))
+            val mediaSource = mediaSourceFactory.createMediaSource(mediaItem)
 
             p.setMediaSource(mediaSource, true)
             p.volume = if (currentVolume > 0.0f) currentVolume else 1.0f
@@ -177,20 +174,31 @@ class IptvTvInputService : TvInputService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            val stateName = when (playbackState) {
+                Player.STATE_IDLE -> "IDLE"
+                Player.STATE_BUFFERING -> "BUFFERING"
+                Player.STATE_READY -> "READY"
+                Player.STATE_ENDED -> "ENDED"
+                else -> "UNKNOWN($playbackState)"
+            }
+            Log.d(TAG, "IPTV playback state changed to: $stateName")
             when (playbackState) {
                 Player.STATE_READY -> {
                     hasReachedReadyState = true
                     recoveryAttempts = 0
                     cancelBufferingWatchdog()
                     cancelStartupWatchdog()
+                    Log.i(TAG, "IPTV stream ready and playing. Action: notifying video available.")
                     notifyVideoAvailable()
                 }
                 Player.STATE_BUFFERING -> {
                     if (hasReachedReadyState) {
+                        Log.w(TAG, "IPTV stream rebuffering. Action: notifying buffering state and scheduling recovery watchdog (>5s).")
                         notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
                         cancelBufferingWatchdog()
                         val r = Runnable {
                             if (player?.playbackState == Player.STATE_BUFFERING) {
+                                Log.w(TAG, "IPTV buffering exceeded 5s. Action: triggering stream re-preparation / recovery.")
                                 recoverIptvStream("mid-stream STATE_BUFFERING >5s")
                             }
                         }
@@ -199,6 +207,7 @@ class IptvTvInputService : TvInputService() {
                     }
                 }
                 Player.STATE_ENDED -> {
+                    Log.w(TAG, "IPTV stream ended unexpectedly. Action: attempting stream recovery.")
                     cancelBufferingWatchdog()
                     recoverIptvStream("unexpected STATE_ENDED")
                 }
@@ -258,21 +267,23 @@ class IptvTvInputService : TvInputService() {
         private var recoveryAttempts = 0
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            Log.e(TAG, "IPTV ExoPlayer error: ${error.message}", error)
+            Log.e(TAG, "IPTV ExoPlayer error [code=${error.errorCode}, message=${error.message}]. Action: notifying buffering state and evaluating recovery.", error)
+            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
+
             if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                Log.w(TAG, "IPTV behind live window; seeking to default position and re-preparing")
+                Log.w(TAG, "IPTV behind live window. Action: seeking to default position and re-preparing stream.")
                 player?.let { p ->
                     p.seekToDefaultPosition()
+                    p.stop()
                     p.prepare()
                     p.playWhenReady = true
                 }
                 return
             }
-            if (error.cause is IllegalStateException && recoveryAttempts < 2) {
+            if ((error.cause is IllegalStateException || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) && recoveryAttempts < 3) {
                 val delayMs = if (recoveryAttempts == 0) 500L else 1500L
                 recoveryAttempts++
-                Log.w(TAG, "IPTV playback buffering starvation; retrying in ${delayMs}ms (attempt $recoveryAttempts)")
-                notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
+                Log.w(TAG, "IPTV playback starvation / network error (attempt $recoveryAttempts/3). Action: retrying playback in ${delayMs}ms. Check network connection or upstream server.")
                 watchdogHandler.postDelayed({
                     player?.let { p ->
                         p.stop()
@@ -285,12 +296,17 @@ class IptvTvInputService : TvInputService() {
             val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
             if (isCodecReinit && recoveryAttempts < 3) {
                 recoveryAttempts++
-                Log.w(TAG, "Recovering IPTV playback from mid-stream track/codec change (attempt $recoveryAttempts)")
+                Log.w(TAG, "IPTV decoder reinitialization needed (attempt $recoveryAttempts/3). Action: stopping and re-preparing player.")
                 player?.let { p ->
+                    p.stop()
                     p.prepare()
                     p.playWhenReady = true
                 }
                 return
+            }
+            Log.e(TAG, "IPTV unrecoverable playback error. Action: stopping player and marking video unavailable (reason=UNKNOWN). Check stream URL validity and decoder support.")
+            player?.let { p ->
+                p.stop()
             }
             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
         }

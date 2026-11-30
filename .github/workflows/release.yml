@@ -60,6 +60,10 @@ jobs:
             echo "KEYSTORE_BASE64 not set; release APK will use fallback debug signing."
           fi
 
+      - name: Create local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
       - name: Build release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
