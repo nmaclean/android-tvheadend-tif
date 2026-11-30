@@ -34,6 +34,15 @@ class IptvTvInputService : TvInputService() {
             return prefs.getBoolean("iptv_tif_enabled", true)
         }
 
+        private fun applyVlcWindowSize(mp: MediaPlayer) {
+            val dm = baseContext.resources.displayMetrics
+            val w = dm.widthPixels.coerceAtLeast(1920)
+            val h = dm.heightPixels.coerceAtLeast(1080)
+            mp.vlcVout.setWindowSize(w, h)
+            mp.aspectRatio = null
+            mp.videoScale = MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
+        }
+
         private fun getOrCreatePlayer(): MediaPlayer {
             val existing = mediaPlayer
             if (existing != null) return existing
@@ -56,6 +65,7 @@ class IptvTvInputService : TvInputService() {
             }
             surface?.let { s ->
                 mp.vlcVout.setVideoSurface(s, null)
+                applyVlcWindowSize(mp)
                 mp.vlcVout.attachViews()
             }
             mediaPlayer = mp
@@ -68,6 +78,7 @@ class IptvTvInputService : TvInputService() {
             if (surface != null) {
                 mp.vlcVout.detachViews()
                 mp.vlcVout.setVideoSurface(surface, null)
+                applyVlcWindowSize(mp)
                 mp.vlcVout.attachViews()
             } else {
                 mp.vlcVout.detachViews()
@@ -113,6 +124,7 @@ class IptvTvInputService : TvInputService() {
             surface?.let { s ->
                 if (!mp.vlcVout.areViewsAttached()) {
                     mp.vlcVout.setVideoSurface(s, null)
+                    applyVlcWindowSize(mp)
                     mp.vlcVout.attachViews()
                 }
             }
@@ -142,6 +154,7 @@ class IptvTvInputService : TvInputService() {
                 MediaPlayer.Event.Playing,
                 MediaPlayer.Event.Vout -> {
                     Log.i(TAG, "LibVLC playback started / Vout ready for $currentStreamUrl")
+                    mediaPlayer?.let { applyVlcWindowSize(it) }
                     notifyVideoAvailable()
                 }
                 MediaPlayer.Event.Buffering -> {
