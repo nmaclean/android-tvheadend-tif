@@ -308,6 +308,17 @@ fun PlayerOsdOverlay(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            val summaryText = currProg?.summary
+                            if (!summaryText.isNullOrBlank()) {
+                                Text(
+                                    text = summaryText,
+                                    color = MidnightCyanTokens.TextSecondary.copy(alpha = 0.85f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

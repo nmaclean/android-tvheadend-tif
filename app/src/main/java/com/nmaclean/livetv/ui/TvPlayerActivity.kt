@@ -705,6 +705,13 @@ class TvPlayerActivity : FragmentActivity() {
         osdVisibleState.value = true
         osdInteractionTickState.intValue++
 
+        if (target != null) {
+            val cached = osdAdjacentEpgState.value[target.id]
+            if (cached != null) {
+                osdCurrentEpgState.value = cached
+            }
+        }
+
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val currentEpg = if (target != null) {
@@ -1184,7 +1191,23 @@ class TvPlayerActivity : FragmentActivity() {
                 }
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> {
+            KeyEvent.KEYCODE_DPAD_UP -> {
+                if (!osdVisibleState.value && channelList.isNotEmpty()) {
+                    stepChannel(1)
+                } else {
+                    showComposeOsdOverlay(channelList.getOrNull(currentChannelIndex))
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                if (!osdVisibleState.value && channelList.isNotEmpty()) {
+                    stepChannel(-1)
+                } else {
+                    showComposeOsdOverlay(channelList.getOrNull(currentChannelIndex))
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> {
                 showComposeOsdOverlay(channelList.getOrNull(currentChannelIndex))
                 return true
             }
