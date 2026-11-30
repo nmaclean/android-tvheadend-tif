@@ -35,10 +35,21 @@ class IptvTvInputService : TvInputService() {
         }
 
         private fun applyVlcWindowSize(mp: MediaPlayer) {
-            val dm = baseContext.resources.displayMetrics
-            val w = dm.widthPixels.coerceAtLeast(1920)
-            val h = dm.heightPixels.coerceAtLeast(1080)
-            mp.vlcVout.setWindowSize(w, h)
+            val wm = baseContext.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
+            val (width, height) = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && wm != null) {
+                val bounds = wm.currentWindowMetrics.bounds
+                bounds.width() to bounds.height()
+            } else if (wm != null) {
+                val dm = android.util.DisplayMetrics()
+                @Suppress("DEPRECATION")
+                wm.defaultDisplay.getRealMetrics(dm)
+                dm.widthPixels to dm.heightPixels
+            } else {
+                val dm = baseContext.resources.displayMetrics
+                dm.widthPixels to dm.heightPixels
+            }
+            Log.i(TAG, "Configuring LibVLC window size for device display: ${width}x${height}")
+            mp.vlcVout.setWindowSize(width, height)
             mp.aspectRatio = null
             mp.videoScale = MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
         }
