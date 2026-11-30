@@ -38,7 +38,6 @@ class IptvTvInputService : TvInputService() {
     inner class IptvSession(context: Context) : Session(context), Player.Listener {
         private var player: ExoPlayer? = null
         private var surface: Surface? = null
-        private var matroskaFallbackAttempted: Boolean = false
         private val watchdogHandler = android.os.Handler(android.os.Looper.getMainLooper())
         private var startupWatchdogRunnable: Runnable? = null
 
@@ -228,26 +227,7 @@ class IptvTvInputService : TvInputService() {
             }
             Log.i(TAG, "IPTV resolved stream url=${resolved.streamUrl}")
             currentStreamUrl = resolved.streamUrl
-            matroskaFallbackAttempted = false
             cancelStartupWatchdog()
-            if (resolved.streamUrl.contains("profile=pass")) {
-                val r = Runnable {
-                    val url = currentStreamUrl
-                    if (!matroskaFallbackAttempted && url != null && url.contains("profile=pass")) {
-                        matroskaFallbackAttempted = true
-                        val fallbackUrl = url.replace("profile=pass", "profile=matroska")
-                        currentStreamUrl = fallbackUrl
-                        Log.w(TAG, "Startup watchdog (5s): falling back from pass to matroska: $fallbackUrl")
-                        player?.let { p ->
-                            p.setMediaItem(MediaItem.fromUri(Uri.parse(fallbackUrl)))
-                            p.prepare()
-                            p.playWhenReady = true
-                        }
-                    }
-                }
-                startupWatchdogRunnable = r
-                watchdogHandler.postDelayed(r, 5_000L)
-            }
 
             val p = getOrCreatePlayer()
             p.stop()
@@ -382,34 +362,9 @@ class IptvTvInputService : TvInputService() {
                 }
                 return
             }
-            val url = currentStreamUrl
-            if (!matroskaFallbackAttempted && url != null && url.contains("profile=pass")) {
-                matroskaFallbackAttempted = true
-                val fallbackUrl = url.replace("profile=pass", "profile=matroska")
-                currentStreamUrl = fallbackUrl
-                Log.w(TAG, "Falling back from pass to matroska profile: $fallbackUrl")
-                player?.let { p ->
-                    p.setMediaItem(MediaItem.fromUri(Uri.parse(fallbackUrl)))
-                    p.prepare()
-                    p.playWhenReady = true
-                }
-                return
-            }
             val isCodecReinit = error.cause is androidx.media3.exoplayer.mediacodec.MediaCodecRenderer.DecoderInitializationException
             if (isCodecReinit && recoveryAttempts < 3) {
                 recoveryAttempts++
-                val url = currentStreamUrl
-                if (url != null && url.contains("profile=matroska")) {
-                    val fallbackUrl = url.replace("profile=matroska", "profile=pass")
-                    currentStreamUrl = fallbackUrl
-                    Log.w(TAG, "Falling back from matroska to pass profile (attempt $recoveryAttempts)")
-                    player?.let { p ->
-                        p.setMediaItem(MediaItem.fromUri(Uri.parse(fallbackUrl)))
-                        p.prepare()
-                        p.playWhenReady = true
-                    }
-                    return
-                }
                 Log.w(TAG, "Recovering IPTV playback from mid-stream track/codec change (attempt $recoveryAttempts)")
                 player?.let { p ->
                     p.prepare()
