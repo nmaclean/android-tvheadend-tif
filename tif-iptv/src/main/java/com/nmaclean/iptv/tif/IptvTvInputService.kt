@@ -130,8 +130,13 @@ class IptvTvInputService : TvInputService() {
             }
 
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, buildExtractorsFactory())
-            val mediaItem = MediaItem.fromUri(Uri.parse(cleanUrl))
-            val mediaSource = mediaSourceFactory.createMediaSource(mediaItem)
+            val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(cleanUrl))
+            if (cleanUrl.contains("matroska") || cleanUrl.contains("mkv")) {
+                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MATROSKA)
+            } else {
+                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MP2T)
+            }
+            val mediaSource = mediaSourceFactory.createMediaSource(mediaItemBuilder.build())
 
             p.setMediaSource(mediaSource, true)
             p.volume = if (currentVolume > 0.0f) currentVolume else 1.0f
