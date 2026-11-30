@@ -131,7 +131,9 @@ class IptvTvInputService : TvInputService() {
 
             val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory, buildExtractorsFactory())
             val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(cleanUrl))
-            if (cleanUrl.contains("profile=pass-clean") || cleanUrl.contains("profile=pass")) {
+            if (cleanUrl.contains("profile=matroska") || cleanUrl.contains("matroska")) {
+                mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MATROSKA)
+            } else if (cleanUrl.contains("profile=pass-clean") || cleanUrl.contains("profile=pass")) {
                 mediaItemBuilder.setMimeType(androidx.media3.common.MimeTypes.VIDEO_MP2T)
             }
             val mediaSource = mediaSourceFactory.createMediaSource(mediaItemBuilder.build())
@@ -259,20 +261,22 @@ class IptvTvInputService : TvInputService() {
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             Log.e(TAG, "IPTV ExoPlayer error: ${error.message}", error)
+            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
+
             if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 Log.w(TAG, "IPTV behind live window; seeking to default position and re-preparing")
                 player?.let { p ->
                     p.seekToDefaultPosition()
+                    p.stop()
                     p.prepare()
                     p.playWhenReady = true
                 }
                 return
             }
-            if (error.cause is IllegalStateException && recoveryAttempts < 2) {
+            if ((error.cause is IllegalStateException || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) && recoveryAttempts < 3) {
                 val delayMs = if (recoveryAttempts == 0) 500L else 1500L
                 recoveryAttempts++
-                Log.w(TAG, "IPTV playback buffering starvation; retrying in ${delayMs}ms (attempt $recoveryAttempts)")
-                notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
+                Log.w(TAG, "IPTV playback buffering starvation / error; retrying in ${delayMs}ms (attempt $recoveryAttempts)")
                 watchdogHandler.postDelayed({
                     player?.let { p ->
                         p.stop()
@@ -287,10 +291,14 @@ class IptvTvInputService : TvInputService() {
                 recoveryAttempts++
                 Log.w(TAG, "Recovering IPTV playback from mid-stream track/codec change (attempt $recoveryAttempts)")
                 player?.let { p ->
+                    p.stop()
                     p.prepare()
                     p.playWhenReady = true
                 }
                 return
+            }
+            player?.let { p ->
+                p.stop()
             }
             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
         }
