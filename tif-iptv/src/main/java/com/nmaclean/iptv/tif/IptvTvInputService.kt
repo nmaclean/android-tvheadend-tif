@@ -59,6 +59,7 @@ class IptvTvInputService : TvInputService() {
                 .setEnableDecoderFallback(true)
             val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
                 .setBufferDurationsMs(2_500, 15_000, 1_000, 2_000)
+                .setPrioritizeTimeOverSizeThresholds(true)
                 .build()
             val okHttpClient = okhttp3.OkHttpClient.Builder()
                 .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)

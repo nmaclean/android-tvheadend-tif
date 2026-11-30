@@ -79,6 +79,7 @@ class AdtsWrappingTsPayloadReaderFactory(
         private var profile = 2 // AAC-LC default
         private var sampleRateIndex = 3 // 48000 Hz default
         private var channelConfig = 2 // Stereo default
+        private var frameCount = 0
         private val frameBuffer = ByteArrayOutputStream()
 
         fun resetBuffer() {
@@ -157,6 +158,10 @@ class AdtsWrappingTsPayloadReaderFactory(
             val packet = ParsableByteArray(outBytes)
             delegate.sampleData(packet, outBytes.size)
             delegate.sampleMetadata(timeUs, flags, outBytes.size, 0, cryptoData)
+            if (frameCount == 0 || frameCount % 50 == 0) {
+                Log.d(TAG, "AdtsTrackOutput frame #$frameCount: timeUs=$timeUs, rawSize=${rawAac.size}, outSize=${outBytes.size}")
+            }
+            frameCount++
         }
 
         companion object {
