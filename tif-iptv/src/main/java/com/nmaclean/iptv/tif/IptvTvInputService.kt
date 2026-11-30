@@ -171,7 +171,7 @@ class IptvTvInputService : TvInputService() {
                     if (ext is androidx.media3.extractor.ts.TsExtractor) {
                         androidx.media3.extractor.ts.TsExtractor(
                             androidx.media3.extractor.ts.TsExtractor.MODE_SINGLE_PMT,
-                            androidx.media3.extractor.text.SubtitleParser.Factory.UNSUPPORTED,
+                            androidx.media3.common.util.TimestampAdjuster(0),
                             customTsFactory
                         )
                     } else ext
