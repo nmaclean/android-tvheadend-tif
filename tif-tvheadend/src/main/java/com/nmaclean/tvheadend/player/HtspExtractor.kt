@@ -38,14 +38,11 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     private val trackTypes = mutableMapOf<Long, Int>()
     private val trackMimeTypes = mutableMapOf<Long, String>()
     private val trackSampleRates = mutableMapOf<Long, Int>()
-    private val loasLatmParsers = mutableMapOf<Long, LoasLatmParser>()
     private val trackHasCsd = mutableMapOf<Long, Boolean>()
     private val trackWidths = mutableMapOf<Long, Int>()
     private val trackHeights = mutableMapOf<Long, Int>()
     private val trackFormats = mutableMapOf<Long, Format>()
     private val ignoredStreams = mutableSetOf<Long>()
-    private val mp2Decoders = mutableMapOf<Long, Mp2Decoder>()
-    private val isMp2Stream = mutableMapOf<Long, Boolean>()
     private var masterFirstPts: Long = C.TIME_UNSET
     private var masterFirstPtsIsVideo: Boolean = false
     private var masterOffset: Long = 0L
@@ -181,7 +178,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                 codecUpper.contains("AC3") || codecUpper.contains("AC-3") || codecUpper.contains("A52") || codecUpper.contains("DOLBY") -> MimeTypes.AUDIO_AC3
                 codecUpper.contains("MP3") -> MimeTypes.AUDIO_MPEG
                 codecUpper.contains("MP2") || codecUpper.contains("MPA") || codecUpper.contains("MPEG2AUDIO") || codecUpper.contains("MPEG1AUDIO") || codecUpper.contains("MPEG") || codecUpper.contains("MPEG2") -> {
-                    isMp2Stream[index] = true
                     MimeTypes.AUDIO_MPEG_L2
                 }
                 codecUpper.contains("DTS") || codecUpper.contains("DCA") -> MimeTypes.AUDIO_DTS
@@ -206,7 +202,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             codecUpper.contains("H264") || codecUpper.contains("AVC") -> MimeTypes.VIDEO_H264
             codecUpper.contains("HEVC") || codecUpper.contains("H265") -> MimeTypes.VIDEO_H265
             codecUpper.contains("MPEG2AUDIO") || codecUpper.contains("MPEG1AUDIO") || codecUpper.contains("MP2") || codecUpper.contains("MPA") -> {
-                isMp2Stream[index] = true
                 MimeTypes.AUDIO_MPEG_L2
             }
             codecUpper.contains("MPEG2VIDEO") || codecUpper.contains("MPEG2") -> MimeTypes.VIDEO_MPEG2
@@ -294,19 +289,11 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                 trackSampleRates[index] = sampleRate
             }
 
-            if (isMp2Stream[index] == true) {
-                if (channelCount > 0) {
-                    builder.setChannelCount(channelCount)
-                }
-                if (sampleRate <= 0) {
-                    builder.setSampleRate(48000)
-                    trackSampleRates[index] = 48000
-                }
-            } else if (channelCount > 0) {
+            if (channelCount > 0) {
                 builder.setChannelCount(channelCount)
             }
 
-            Log.d(TAG, "Audio stream index=$index: rawRate=$rawRate -> sampleRate=$sampleRate Hz, channels=$channelCount, isMp2=${isMp2Stream[index]}")
+            Log.d(TAG, "Audio stream index=$index: rawRate=$rawRate -> sampleRate=$sampleRate Hz, channels=$channelCount")
         }
 
         var hasCsd = false
@@ -720,28 +707,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             }
         }
 
-        if (isAudio && mimeType == MimeTypes.AUDIO_AAC) {
-            val loasParser = loasLatmParsers.getOrPut(streamIndex) { LoasLatmParser() }
-            val isLoas = loasParser.isLoasPacket(buffer, payloadOffset, payloadLength)
-            val rawAac = if (isLoas) loasParser.extractRawAac(buffer, payloadOffset, payloadLength) else null
-            if (isLoas && rawAac == null) {
-                val preview = (0 until minOf(8, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
-                Log.w(TAG, "LOAS packet failed to parse (len=$payloadLength, bytes=[$preview])")
-            } else if (!isLoas && payloadLength > 0 && buffer[payloadOffset] != 0xFF.toByte()) {
-                val preview = (0 until minOf(8, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
-                Log.d(TAG, "Non-LOAS/ADTS AAC packet (len=$payloadLength, bytes=[$preview])")
-            }
-            if (rawAac != null) {
-                if (audioPktCount <= 3) {
-                    val outPreview = (0 until minOf(8, rawAac.size)).joinToString(" ") { "%02X".format(rawAac[it]) }
-                    Log.i(TAG, "AAC_OUT[LOAS] len=${rawAac.size} bytes=[$outPreview]")
-                }
-                trackOutput.sampleData(ParsableByteArray(rawAac), rawAac.size)
-                trackOutput.sampleMetadata(sampleTimeUs, C.BUFFER_FLAG_KEY_FRAME, rawAac.size, 0, null)
-                return
-            }
-        }
-
         if (isAudio && mimeType == MimeTypes.AUDIO_AAC && payloadLength >= 7 && buffer[payloadOffset] == 0xFF.toByte() && (buffer[payloadOffset + 1].toInt() and 0xF6) == 0xF0) {
             if (audioPktCount <= 3) {
                 val hdr = (0 until minOf(9, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
@@ -897,34 +862,16 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             }
         }
 
-        if (false && isMp2Stream[streamIndex] == true) {
-            val decoder = mp2Decoders.getOrPut(streamIndex) { Mp2Decoder() }
-            val pcmData = decoder.decodeFrame(buffer, payloadOffset, payloadLength)
-            if (pcmData != null) {
-                sampleParsable.reset(pcmData, pcmData.size)
-                trackOutput.sampleData(sampleParsable, pcmData.size)
-                trackOutput.sampleMetadata(
-                    sampleTimeUs,
-                    C.BUFFER_FLAG_KEY_FRAME,
-                    pcmData.size,
-                    0,
-                    null
-                )
-            } else {
-                Log.w(TAG, "Mp2Decoder failed to decode frame for stream $streamIndex (size=$payloadLength); skipping frame")
-            }
-        } else {
-            sampleParsable.reset(buffer, payloadOffset + payloadLength)
-            sampleParsable.setPosition(payloadOffset)
-            trackOutput.sampleData(sampleParsable, payloadLength)
-            trackOutput.sampleMetadata(
-                sampleTimeUs,
-                if (isKeyframe) C.BUFFER_FLAG_KEY_FRAME else 0,
-                payloadLength,
-                0,
-                null
-            )
-        }
+        sampleParsable.reset(buffer, payloadOffset + payloadLength)
+        sampleParsable.setPosition(payloadOffset)
+        trackOutput.sampleData(sampleParsable, payloadLength)
+        trackOutput.sampleMetadata(
+            sampleTimeUs,
+            if (isKeyframe) C.BUFFER_FLAG_KEY_FRAME else 0,
+            payloadLength,
+            0,
+            null
+        )
         } catch (e: Throwable) {
             Log.e(TAG, "TVH_STREAM_DEBUG: [MUXPKT ERROR] Exception processing muxpkt: ${e.message}", e)
         }
