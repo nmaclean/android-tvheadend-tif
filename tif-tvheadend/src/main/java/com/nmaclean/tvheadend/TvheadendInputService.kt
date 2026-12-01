@@ -129,6 +129,46 @@ class TvheadendInputService : TvInputService() {
 
             Log.i(TAG, "Pre-building ExoPlayer instance for TIF Session...")
             val renderersFactory = object : DefaultRenderersFactory(baseContext) {
+                override fun buildAudioRenderers(
+                    context: android.content.Context,
+                    extensionRendererMode: Int,
+                    mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector,
+                    enableDecoderFallback: Boolean,
+                    audioSink: AudioSink,
+                    eventHandler: android.os.Handler,
+                    eventListener: androidx.media3.exoplayer.audio.AudioRendererEventListener,
+                    out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>
+                ) {
+                    out.add(
+                        object : androidx.media3.exoplayer.audio.MediaCodecAudioRenderer(
+                            context,
+                            mediaCodecSelector,
+                            enableDecoderFallback,
+                            eventHandler,
+                            eventListener,
+                            audioSink
+                        ) {
+                            override fun getMediaFormat(
+                                format: androidx.media3.common.Format,
+                                codecMimeType: String,
+                                codecMaxInputSize: Int,
+                                codecOperatingRate: Float
+                            ): android.media.MediaFormat {
+                                val mf = super.getMediaFormat(
+                                    format,
+                                    codecMimeType,
+                                    codecMaxInputSize,
+                                    codecOperatingRate
+                                )
+                                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                                    mf.setInteger(android.media.MediaFormat.KEY_MAX_OUTPUT_CHANNEL_COUNT, 2)
+                                }
+                                return mf
+                            }
+                        }
+                    )
+                }
+
                 override fun buildAudioSink(
                     context: Context,
                     enableFloatOutput: Boolean,
