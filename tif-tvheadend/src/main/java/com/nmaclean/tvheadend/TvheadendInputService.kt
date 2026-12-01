@@ -63,6 +63,10 @@ import kotlinx.coroutines.withContext
 class TvheadendInputService : TvInputService() {
     companion object {
         const val TAG = "TvheadendInputService"
+        @Volatile
+        var activeStatsProvider: (() -> LiveStreamStats?)? = null
+
+        fun getLiveStreamStats(): LiveStreamStats? = activeStatsProvider?.invoke()
     }
 
     /**
@@ -255,6 +259,16 @@ class TvheadendInputService : TvInputService() {
                     addAnalyticsListener(EventLogger("ExoPlayerEventLogger"))
                 }
             player = exoPlayer
+            activeStatsProvider = {
+                player?.let { ep ->
+                    LiveStreamStats(
+                        videoBitrateKbps = (ep.videoFormat?.bitrate ?: -1).let { if (it > 0) it / 1000 else -1 },
+                        audioBitrateKbps = (ep.audioFormat?.bitrate ?: -1).let { if (it > 0) it / 1000 else -1 },
+                        bufferedDurationMs = ep.totalBufferedDuration,
+                        droppedFrames = ep.videoDecoderCounters?.droppedBufferCount ?: 0
+                    )
+                }
+            }
             return exoPlayer
         }
 
@@ -1035,4 +1049,11 @@ class TvheadendInputService : TvInputService() {
             tunedChannelUri = null
         }
     }
+
+    data class LiveStreamStats(
+        val videoBitrateKbps: Int,
+        val audioBitrateKbps: Int,
+        val bufferedDurationMs: Long,
+        val droppedFrames: Int
+    )
 }

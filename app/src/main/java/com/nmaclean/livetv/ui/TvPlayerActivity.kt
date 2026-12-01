@@ -424,12 +424,20 @@ class TvPlayerActivity : FragmentActivity() {
                     }
 
                     if (trackOverlayVisibleState.value) {
+                        val liveStatsState = remember { mutableStateOf(com.nmaclean.tvheadend.TvheadendInputService.getLiveStreamStats()) }
+                        LaunchedEffect(trackOverlayVisibleState.value) {
+                            while (trackOverlayVisibleState.value) {
+                                liveStatsState.value = com.nmaclean.tvheadend.TvheadendInputService.getLiveStreamStats()
+                                kotlinx.coroutines.delay(1_000L)
+                            }
+                        }
                         TrackSelectionOverlay(
                             audioTracks = audioTrackOptionsState.value,
                             selectedAudioId = selectedAudioIdState.value,
                             subtitleTracks = subtitleTrackOptionsState.value,
                             selectedSubtitleId = selectedSubtitleIdState.value,
                             videoTracks = videoTrackOptionsState.value,
+                            liveStats = liveStatsState.value,
                             onSelectAudio = { trackId ->
                                 Log.i("TvPlayerActivity", "Selected audio track: $trackId")
                                 tvView.selectTrack(TvTrackInfo.TYPE_AUDIO, trackId)

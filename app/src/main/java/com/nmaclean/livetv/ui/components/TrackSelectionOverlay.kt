@@ -61,6 +61,7 @@ fun TrackSelectionOverlay(
     subtitleTracks: List<TrackOption>,
     selectedSubtitleId: String?,
     videoTracks: List<TrackOption> = emptyList(),
+    liveStats: com.nmaclean.tvheadend.TvheadendInputService.LiveStreamStats? = null,
     onSelectAudio: (String) -> Unit,
     onSelectSubtitle: (String?) -> Unit,
     onOpenSubtitleStyle: (() -> Unit)? = null,
@@ -154,6 +155,18 @@ fun TrackSelectionOverlay(
                         },
                         emptyText = "No subtitle streams reported"
                     )
+                    if (liveStats != null) {
+                        val vRate = if (liveStats.videoBitrateKbps > 0) "${liveStats.videoBitrateKbps} kbps" else "N/A"
+                        val aRate = if (liveStats.audioBitrateKbps > 0) "${liveStats.audioBitrateKbps} kbps" else "N/A"
+                        StreamInfoSection(
+                            title = "LIVE STATS",
+                            items = listOf(
+                                "Video Bitrate: $vRate • Audio Bitrate: $aRate",
+                                "Buffer: ${liveStats.bufferedDurationMs} ms • Dropped Frames: ${liveStats.droppedFrames}"
+                            ),
+                            emptyText = ""
+                        )
+                    }
                 }
             } else {
 
