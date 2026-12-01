@@ -769,15 +769,14 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                 if (frameLength <= headerSize || offset + frameLength > payloadLength) {
                     val remainingSize = payloadLength - offset
                     if (remainingSize > headerSize) {
-                        val sampleSize = remainingSize - headerSize
                         sampleParsable.reset(buffer, frameStart + remainingSize)
-                        sampleParsable.setPosition(frameStart + headerSize)
-                        trackOutput.sampleData(sampleParsable, sampleSize)
+                        sampleParsable.setPosition(frameStart)
+                        trackOutput.sampleData(sampleParsable, remainingSize)
                         val frameTimeUs = sampleTimeUs + (sampleCount * lastFrameDurationUs)
                         trackOutput.sampleMetadata(
                             frameTimeUs,
                             C.BUFFER_FLAG_KEY_FRAME,
-                            sampleSize,
+                            remainingSize,
                             0,
                             null
                         )
@@ -786,9 +785,9 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                     break
                 }
 
-                val sampleSize = frameLength - headerSize
+                val sampleSize = frameLength
                 sampleParsable.reset(buffer, frameStart + frameLength)
-                sampleParsable.setPosition(frameStart + headerSize)
+                sampleParsable.setPosition(frameStart)
                 trackOutput.sampleData(sampleParsable, sampleSize)
 
                 val freqIdx = if (offset + 2 < payloadLength) (buffer[frameStart + 2].toInt() and 0x3C) shr 2 else -1
