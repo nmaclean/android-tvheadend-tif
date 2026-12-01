@@ -717,16 +717,24 @@ class TvPlayerActivity : FragmentActivity() {
 
         videoTrackOptionsState.value = rawVideo.mapIndexed { idx, info ->
             val res = if (info.videoWidth > 0 && info.videoHeight > 0) "${info.videoWidth}x${info.videoHeight}" else "Video ${idx + 1}"
-            val fps = if (info.videoFrameRate > 0f) "${info.videoFrameRate.toInt()}fps" else ""
-            TrackOption(id = info.id, label = res, detail = fps)
+            val parts = buildList {
+                if (info.videoFrameRate > 0f) add("${info.videoFrameRate.toInt()}fps")
+                info.encoding?.takeIf { it.isNotBlank() }?.let { add(it) }
+                add("id=${info.id}")
+            }
+            TrackOption(id = info.id, label = res, detail = parts.joinToString(" • "))
         }
 
         audioTrackOptionsState.value = rawAudio.mapIndexed { idx, info ->
             val lang = info.language?.takeIf { it.isNotBlank() }?.let {
                 try { Locale(it).displayLanguage.ifEmpty { it } } catch (_: Exception) { it }
             } ?: "Audio ${idx + 1}"
-            val chText = if (info.audioChannelCount > 0) "${info.audioChannelCount} ch" else ""
-            TrackOption(id = info.id, label = lang, detail = chText)
+            val parts = buildList {
+                if (info.audioChannelCount > 0) add("${info.audioChannelCount} ch")
+                if (info.audioSampleRate > 0) add("${info.audioSampleRate / 1000} kHz")
+                info.encoding?.takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+            TrackOption(id = info.id, label = lang, detail = parts.joinToString(" • "))
         }
         selectedAudioIdState.value = tvView.getSelectedTrack(TvTrackInfo.TYPE_AUDIO)
             ?: rawAudio.firstOrNull()?.id
@@ -736,7 +744,8 @@ class TvPlayerActivity : FragmentActivity() {
             val lang = info.language?.takeIf { it.isNotBlank() }?.let {
                 try { Locale(it).displayLanguage.ifEmpty { it } } catch (_: Exception) { it }
             } ?: "Subtitle ${idx + 1}"
-            subOptions.add(TrackOption(id = info.id, label = lang))
+            val detail = info.encoding?.takeIf { it.isNotBlank() } ?: ""
+            subOptions.add(TrackOption(id = info.id, label = lang, detail = detail))
         }
         subtitleTrackOptionsState.value = subOptions
         selectedSubtitleIdState.value = tvView.getSelectedTrack(TvTrackInfo.TYPE_SUBTITLE)
