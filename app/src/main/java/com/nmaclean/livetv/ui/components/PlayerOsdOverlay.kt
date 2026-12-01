@@ -119,9 +119,13 @@ fun PlayerOsdOverlay(
         exit = fadeOut(),
         modifier = modifier.fillMaxSize()
     ) {
-        LaunchedEffect(targetQuickZapIndex) {
-            if (targetQuickZapIndex >= 0) {
-                quickZapListState.scrollToItem(targetQuickZapIndex)
+        LaunchedEffect(visible, targetQuickZapIndex) {
+            if (visible && targetQuickZapIndex >= 0) {
+                quickZapListState.scrollToItem((targetQuickZapIndex - 1).coerceAtLeast(0))
+                kotlinx.coroutines.yield()
+                try {
+                    currentQuickZapFocusRequester.requestFocus()
+                } catch (_: Exception) {}
             }
         }
         Box(modifier = Modifier.fillMaxSize()) {

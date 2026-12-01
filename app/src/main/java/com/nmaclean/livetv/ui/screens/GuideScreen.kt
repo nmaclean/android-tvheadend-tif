@@ -308,9 +308,10 @@ fun GuideScreen(
                 val idx = filteredChannels.indexOfFirst { it.id == initialChannelId }
                 if (idx >= 0) {
                     focusedRowIndex = idx
-                    lazyListState.scrollToItem(idx)
+                    lazyListState.scrollToItem((idx - 1).coerceAtLeast(0))
+                    kotlinx.coroutines.delay(50L)
                     try {
-                        try { cellFocusRequesters.getOrNull(idx)?.firstOrNull()?.requestFocus() } catch (_: IllegalStateException) {}
+                        cellFocusRequesters.getOrNull(idx)?.firstOrNull()?.requestFocus()
                     } catch (_: Exception) {}
                 }
             }
