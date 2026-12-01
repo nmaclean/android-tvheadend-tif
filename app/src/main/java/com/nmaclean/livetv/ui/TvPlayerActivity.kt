@@ -1409,6 +1409,33 @@ class TvPlayerActivity : FragmentActivity() {
         releasePlayer()
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
+            osdVisibleState.value = false
+            trackOverlayVisibleState.value = false
+            guideOverlayVisibleState.value = false
+            val params = android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(android.util.Rational(16, 9))
+                .build()
+            enterPictureInPictureMode(params)
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: android.content.res.Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) {
+            osdVisibleState.value = false
+            trackOverlayVisibleState.value = false
+            guideOverlayVisibleState.value = false
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         releasePlayer()
