@@ -685,11 +685,11 @@ class TvheadendInputService : TvInputService() {
 
             if (playbackState == Player.STATE_BUFFERING) {
                 if (hasReachedReadyState) {
-                    notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
                     cancelBufferingWatchdog()
                     val r = Runnable {
                         val uri = currentUri
                         if (uri != null && player?.playbackState == Player.STATE_BUFFERING) {
+                            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_BUFFERING)
                             Log.w(TAG, "Mid-stream STATE_BUFFERING >5s; re-tuning $uri")
                             currentUri = null
                             currentChannelUuid = null
