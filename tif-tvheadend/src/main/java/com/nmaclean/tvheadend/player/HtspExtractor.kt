@@ -709,9 +709,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             if (audioPktCount == 1) {
                 Log.i(TAG, "DIAGNOSTIC FIRST AUDIO SAMPLE OUTPUT: pts=$ptsUs us -> sampleTimeUs=$sampleTimeUs us")
             }
-            if (audioPktCount <= 30 || audioPktCount % 15 == 0) {
-                Log.i(TAG, "AUDIO_PKT #$audioPktCount: ptsUs=$ptsUs, calc=$calculatedSampleTime, sampleTimeUs=$sampleTimeUs")
-            }
         } else {
             videoPktCount++
             lastVideoSampleTimeUs = sampleTimeUs
@@ -824,9 +821,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
                 sampleCount++
             }
             if (sampleCount > 0) {
-                if (audioPktCount <= 20) {
-                    Log.i(TAG, "ADTS_SPLIT #$audioPktCount: ptsUs=$ptsUs, payloadLen=$payloadLength, frames=$sampleCount, frameDurUs=$lastFrameDurationUs")
-                }
                 val lastCalculated = sampleTimeUs + ((sampleCount - 1) * lastFrameDurationUs)
                 lastSampleTimeUsMap[streamIndex] = if (lastSample != null) maxOf(lastCalculated, lastSample) else lastCalculated
             }
