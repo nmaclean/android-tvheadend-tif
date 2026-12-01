@@ -898,6 +898,9 @@ class TvheadendInputService : TvInputService() {
                         if (format.frameRate > 0) {
                             builder.setVideoFrameRate(format.frameRate)
                         }
+                        if (android.os.Build.VERSION.SDK_INT >= 30) {
+                            format.sampleMimeType?.let { builder.setEncoding(it) }
+                        }
                         tvTracks.add(builder.build())
                         if (isSelected) selectedVideoTrackId = trackId
                     } else if (group.type == C.TRACK_TYPE_AUDIO) {
@@ -913,6 +916,9 @@ class TvheadendInputService : TvInputService() {
                         if (!lang.isNullOrEmpty()) {
                             builder.setLanguage(lang)
                         }
+                        if (android.os.Build.VERSION.SDK_INT >= 30) {
+                            format.sampleMimeType?.let { builder.setEncoding(it) }
+                        }
                         tvTracks.add(builder.build())
                         if (isSelected) selectedAudioTrackId = trackId
                     } else if (group.type == C.TRACK_TYPE_TEXT) {
@@ -920,6 +926,9 @@ class TvheadendInputService : TvInputService() {
                         val lang = format.language
                         if (!lang.isNullOrEmpty()) {
                             builder.setLanguage(lang)
+                        }
+                        if (android.os.Build.VERSION.SDK_INT >= 30) {
+                            format.sampleMimeType?.let { builder.setEncoding(it) }
                         }
                         tvTracks.add(builder.build())
                         if (isSelected) selectedSubtitleTrackId = trackId
