@@ -197,10 +197,9 @@ class TvheadendInputService : TvInputService() {
                                         Log.w(TAG, "TVH_STREAM_DEBUG: [AUDIO DISCONTINUITY] Audio sink error: ${audioSinkError.message}", audioSinkError)
                                     }
                                     if (audioSinkError is AudioSink.UnexpectedDiscontinuityException) {
-                                        Log.w(TAG, "Tolerated audio timestamp discontinuity (expected ${audioSinkError.expectedPresentationTimeUs}, got ${audioSinkError.actualPresentationTimeUs})")
-                                    } else {
-                                        listener.onAudioSinkError(audioSinkError)
+                                        Log.w(TAG, "Audio timestamp discontinuity (expected ${audioSinkError.expectedPresentationTimeUs}, got ${audioSinkError.actualPresentationTimeUs})")
                                     }
+                                    listener.onAudioSinkError(audioSinkError)
                                 }
 
                                 override fun onAudioCapabilitiesChanged() {
