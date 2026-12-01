@@ -417,10 +417,13 @@ fun PlayerOsdOverlay(
                                 key = { _, ch -> ch.id },
                                 contentType = { _, _ -> "quick_zap_card" }
                             ) { index, ch ->
-                                val epg = adjacentEpg[ch.id]?.currentProgram
+                                val channelEpg = adjacentEpg[ch.id]
+                                val epg = channelEpg?.currentProgram
+                                val nextProg = channelEpg?.nextProgram
                                 QuickZapCard(
                                     channel = ch,
                                     programTitle = epg?.title ?: ch.name,
+                                    nextProgramTitle = nextProg?.title,
                                     progressPercent = epg?.progressPercent ?: 0,
                                     onClick = { onQuickZapChannel(ch) },
                                     modifier = Modifier
@@ -447,6 +450,7 @@ fun PlayerOsdOverlay(
 private fun QuickZapCard(
     channel: TvhChannel,
     programTitle: String,
+    nextProgramTitle: String?,
     progressPercent: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -503,6 +507,15 @@ private fun QuickZapCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (!nextProgramTitle.isNullOrBlank()) {
+                Text(
+                    text = "Next: $nextProgramTitle",
+                    color = MidnightCyanTokens.TextSecondary,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Box(
                 modifier = Modifier
