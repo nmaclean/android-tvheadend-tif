@@ -709,6 +709,9 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             if (audioPktCount == 1) {
                 Log.i(TAG, "DIAGNOSTIC FIRST AUDIO SAMPLE OUTPUT: pts=$ptsUs us -> sampleTimeUs=$sampleTimeUs us")
             }
+            if (audioPktCount <= 30 || audioPktCount % 15 == 0) {
+                Log.i(TAG, "AUDIO_PKT #$audioPktCount: ptsUs=$ptsUs, calc=$calculatedSampleTime, sampleTimeUs=$sampleTimeUs")
+            }
         } else {
             videoPktCount++
             lastVideoSampleTimeUs = sampleTimeUs
