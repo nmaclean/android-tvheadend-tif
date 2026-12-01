@@ -142,6 +142,7 @@ class TvPlayerActivity : FragmentActivity() {
     private val trackOverlayVisibleState = mutableStateOf(false)
     private val subtitleStyleModalVisibleState = mutableStateOf(false)
     private val audioTrackOptionsState = mutableStateOf<List<TrackOption>>(emptyList())
+    private val videoTrackOptionsState = mutableStateOf<List<TrackOption>>(emptyList())
     private val selectedAudioIdState = mutableStateOf<String?>(null)
     private val subtitleTrackOptionsState = mutableStateOf<List<TrackOption>>(emptyList())
     private val selectedSubtitleIdState = mutableStateOf<String?>(null)
@@ -428,6 +429,7 @@ class TvPlayerActivity : FragmentActivity() {
                             selectedAudioId = selectedAudioIdState.value,
                             subtitleTracks = subtitleTrackOptionsState.value,
                             selectedSubtitleId = selectedSubtitleIdState.value,
+                            videoTracks = videoTrackOptionsState.value,
                             onSelectAudio = { trackId ->
                                 Log.i("TvPlayerActivity", "Selected audio track: $trackId")
                                 tvView.selectTrack(TvTrackInfo.TYPE_AUDIO, trackId)
@@ -709,8 +711,15 @@ class TvPlayerActivity : FragmentActivity() {
     }
 
     private fun showAudioOrSubtitlePicker() {
+        val rawVideo = tvView.getTracks(TvTrackInfo.TYPE_VIDEO) ?: emptyList()
         val rawAudio = tvView.getTracks(TvTrackInfo.TYPE_AUDIO) ?: emptyList()
         val rawSubs = tvView.getTracks(TvTrackInfo.TYPE_SUBTITLE) ?: emptyList()
+
+        videoTrackOptionsState.value = rawVideo.mapIndexed { idx, info ->
+            val res = if (info.videoWidth > 0 && info.videoHeight > 0) "${info.videoWidth}x${info.videoHeight}" else "Video ${idx + 1}"
+            val fps = if (info.videoFrameRate > 0f) "${info.videoFrameRate.toInt()}fps" else ""
+            TrackOption(id = info.id, label = res, detail = fps)
+        }
 
         audioTrackOptionsState.value = rawAudio.mapIndexed { idx, info ->
             val lang = info.language?.takeIf { it.isNotBlank() }?.let {

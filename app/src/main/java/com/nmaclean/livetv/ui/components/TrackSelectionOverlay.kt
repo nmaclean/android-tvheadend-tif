@@ -60,6 +60,7 @@ fun TrackSelectionOverlay(
     selectedAudioId: String?,
     subtitleTracks: List<TrackOption>,
     selectedSubtitleId: String?,
+    videoTracks: List<TrackOption> = emptyList(),
     onSelectAudio: (String) -> Unit,
     onSelectSubtitle: (String?) -> Unit,
     onOpenSubtitleStyle: (() -> Unit)? = null,
@@ -67,6 +68,7 @@ fun TrackSelectionOverlay(
     modifier: Modifier = Modifier
 ) {
     val firstItemFocusRequester = remember { FocusRequester() }
+    var showStreamInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         delay(50L)
@@ -106,14 +108,54 @@ fun TrackSelectionOverlay(
                         fontSize = 13.sp
                     )
                 }
-                TvPillButton(
-                    label = "Close",
-                    selected = false,
-                    onClick = onDismiss
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvPillButton(
+                        label = if (showStreamInfo) "Tracks" else "Stream Info",
+                        selected = showStreamInfo,
+                        onClick = { showStreamInfo = !showStreamInfo }
+                    )
+                    TvPillButton(
+                        label = "Close",
+                        selected = false,
+                        onClick = onDismiss
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            if (showStreamInfo) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MidnightCyanTokens.CardBg)
+                        .padding(16.dp)
+                ) {
+                    StreamInfoSection(
+                        title = "VIDEO",
+                        items = videoTracks.map { "${it.label}${if (it.detail.isNotBlank()) " (${it.detail})" else ""}" },
+                        emptyText = "No video stream reported"
+                    )
+                    StreamInfoSection(
+                        title = "AUDIO",
+                        items = audioTracks.map {
+                            val active = if (it.id != null && it.id == selectedAudioId) " [Selected]" else ""
+                            "${it.label}${if (it.detail.isNotBlank()) " (${it.detail})" else ""}$active"
+                        },
+                        emptyText = "No audio streams reported"
+                    )
+                    StreamInfoSection(
+                        title = "SUBTITLES",
+                        items = subtitleTracks.filter { it.id != null }.map {
+                            val active = if (it.id == selectedSubtitleId) " [Selected]" else ""
+                            "${it.label}${if (it.detail.isNotBlank()) " (${it.detail})" else ""}$active"
+                        },
+                        emptyText = "No subtitle streams reported"
+                    )
+                }
+            } else {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -207,6 +249,39 @@ fun TrackSelectionOverlay(
                         }
                     }
                 }
+            }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamInfoSection(
+    title: String,
+    items: List<String>,
+    emptyText: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            color = MidnightCyanTokens.CyanAccent,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp
+        )
+        if (items.isEmpty()) {
+            Text(
+                text = emptyText,
+                color = MidnightCyanTokens.TextMuted,
+                fontSize = 13.sp
+            )
+        } else {
+            items.forEach { line ->
+                Text(
+                    text = line,
+                    color = MidnightCyanTokens.TextPrimary,
+                    fontSize = 13.sp
+                )
             }
         }
     }
