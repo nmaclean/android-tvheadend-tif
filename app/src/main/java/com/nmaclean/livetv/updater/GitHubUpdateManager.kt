@@ -48,6 +48,7 @@ class GitHubUpdateManager(
         const val DEFAULT_REPO = "android-tvheadend-tif"
         const val GITHUB_API_BASE_URL = "https://api.github.com"
         const val GITHUB_WEB_BASE_URL = "https://github.com"
+        const val NMACLEAN_LATEST_URL = "https://nmaclean.com/uploader/files/android-tvheadend-tif/latest.json"
         private const val UPDATES_DIR = "updates"
         private const val UPDATE_APK_NAME = "update.apk"
     }
@@ -59,6 +60,13 @@ class GitHubUpdateManager(
     suspend fun checkForUpdate(
         currentVersion: String = BuildConfig.VERSION_NAME
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
+        fetchLatestFromNmaclean()?.let { nmacleanRelease ->
+            return@withContext if (SemVerComparator.isNewer(nmacleanRelease.tagName, currentVersion)) {
+                UpdateCheckResult.UpdateAvailable(nmacleanRelease)
+            } else {
+                UpdateCheckResult.UpToDate(currentVersion)
+            }
+        }
         val url = "$apiBaseUrl/repos/$owner/$repo/releases/latest"
         val request = Request.Builder()
             .url(url)
@@ -143,6 +151,38 @@ class GitHubUpdateManager(
         } catch (e: Exception) {
             val atomResult = fetchReleasesViaAtom(limit = limit)
             if (atomResult.isSuccess) atomResult else Result.failure(e)
+        }
+    }
+
+    private fun fetchLatestFromNmaclean(): GitHubReleaseInfo? {
+        val request = Request.Builder()
+            .url(NMACLEAN_LATEST_URL)
+            .header("Accept", "application/json")
+            .header("User-Agent", "android-tvheadend-tif/${BuildConfig.VERSION_NAME}")
+            .build()
+        return try {
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return null
+                val body = response.body?.string().orEmpty()
+                if (body.isBlank()) return null
+                val obj = org.json.JSONObject(body)
+                val version = obj.optString("version").ifBlank { obj.optString("tag_name") }
+                val apkUrl = obj.optString("apk_url").ifBlank { obj.optString("download_url") }
+                if (version.isBlank() || apkUrl.isBlank()) return null
+                val tag = if (version.startsWith("v")) version else "v$version"
+                val verName = tag.removePrefix("v")
+                GitHubReleaseInfo(
+                    tagName = tag,
+                    versionName = verName,
+                    releaseNotes = obj.optString("notes").ifBlank { obj.optString("body") },
+                    apkDownloadUrl = apkUrl,
+                    assetName = obj.optString("apk_name").ifBlank { "LiveTV-$tag.apk" },
+                    assetSizeBytes = obj.optLong("apk_size", 0L),
+                    isPreRelease = false
+                )
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
