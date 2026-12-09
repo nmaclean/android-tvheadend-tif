@@ -229,13 +229,18 @@ internal fun LiveTvHeroPanel(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 16:9 Inline Live Video Preview
+    // 16:9 Inline Live Video Preview (focusable & clickable to go full-screen)
+        var previewFocused by remember { mutableStateOf(false) }
         Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.Black),
+                .background(Color.Black)
+                .focusCyanBorder(previewFocused, cornerRadius = 8.dp)
+                .onFocusChanged { previewFocused = it.isFocused }
+                .focusable()
+                .clickable(onClick = onWatchLive),
             contentAlignment = Alignment.Center
         ) {
             if (channel.icon.isNotBlank()) {

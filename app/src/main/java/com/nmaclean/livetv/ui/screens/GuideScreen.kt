@@ -206,8 +206,11 @@ fun GuideScreen(
             return@Column
         }
 
+        var previewChannel by remember(filteredChannels) {
+            mutableStateOf(filteredChannels.firstOrNull())
+        }
         // Live TV Preview & Details Header
-        val activeChannel = filteredChannels.firstOrNull()
+        val activeChannel = previewChannel ?: filteredChannels.firstOrNull()
         if (activeChannel != null) {
             val activeEpg = currentEpg[activeChannel.id]
             LiveTvHeroPanel(
@@ -447,7 +450,13 @@ fun GuideScreen(
                                 focusedRowIndex = rowIndex
                                 focusedIsChannelHeader = true
                             },
-                            onClick = { onTuneChannel(channel) },
+                            onClick = {
+                                if (previewChannel?.id != channel.id) {
+                                    previewChannel = channel
+                                } else {
+                                    onTuneChannel(channel)
+                                }
+                            },
                             modifier = Modifier
                                 .width(CHANNEL_HEADER_WIDTH)
                                 .fillMaxHeight()
@@ -487,7 +496,13 @@ fun GuideScreen(
                                                 focusedRowIndex = rowIndex
                                                 focusedIsChannelHeader = false
                                             },
-                                            onClick = { onTuneChannel(channel) },
+                                            onClick = {
+                                if (previewChannel?.id != channel.id) {
+                                    previewChannel = channel
+                                } else {
+                                    onTuneChannel(channel)
+                                }
+                            },
                                             onLongClick = { onTuneChannel(channel) },
                                             modifier = firstCellMod.fillMaxHeight()
                                         )
