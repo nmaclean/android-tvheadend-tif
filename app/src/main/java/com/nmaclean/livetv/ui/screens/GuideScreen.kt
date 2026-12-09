@@ -376,12 +376,6 @@ fun GuideScreen(
             mutableLongStateOf(System.currentTimeMillis().coerceIn(alignedStartMs, windowEndMs))
         }
 
-        LaunchedEffect(isPreviewVideoPlaying, lazyListState.firstVisibleItemIndex, lazyListState.firstVisibleItemScrollOffset) {
-            android.util.Log.d(
-                "GuideFocus",
-                "preview=$isPreviewVideoPlaying firstVis=${lazyListState.firstVisibleItemIndex} offset=${lazyListState.firstVisibleItemScrollOffset} row=$focusedRowIndex"
-            )
-        }
         val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
         val horizontalStabilitySpec = remember(defaultBringIntoViewSpec) {
             object : BringIntoViewSpec {
