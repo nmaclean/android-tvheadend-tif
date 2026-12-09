@@ -210,7 +210,7 @@ fun GuideScreen(
         }
 
         var previewChannelId by remember(selectedCategory) {
-            mutableStateOf<Long?>(null)
+            mutableStateOf<Long?>(initialChannelId)
         }
         var focusedChannelId by remember(selectedCategory) {
             mutableStateOf<Long?>(null)
