@@ -140,8 +140,8 @@ class MainActivity : ComponentActivity() {
                         var showTrackSelection by remember(fsChannel.id) { mutableStateOf(false) }
                         var interactionTick by remember { mutableIntStateOf(0) }
                         val osdFocusRequester = remember { FocusRequester() }
-                        LaunchedEffect(fsChannel.id, showOsd) {
-                            if (!showOsd) {
+                        LaunchedEffect(fsChannel.id, showOsd, showTrackSelection) {
+                            if (!showOsd && !showTrackSelection) {
                                 runCatching { osdFocusRequester.requestFocus() }
                             }
                         }
