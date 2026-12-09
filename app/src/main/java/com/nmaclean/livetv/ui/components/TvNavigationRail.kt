@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -62,6 +63,7 @@ enum class TvNavDestination(val label: String, val icon: ImageVector) {
  * 10-foot pinned navigation rail: slim 64dp icon-only while browsing content,
  * expanding smoothly to 140dp with full labels and glowing cyan pill indicators on D-pad focus.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TvNavigationRail(
     selectedDestination: TvNavDestination,
@@ -76,34 +78,39 @@ fun TvNavigationRail(
         label = "railWidth"
     )
 
+    val destinationRequesters = remember {
+        TvNavDestination.entries.associateWith { FocusRequester() }
+    }
+    val topDestinations = if (hasChannels) {
+        buildList {
+            add(TvNavDestination.SEARCH)
+            add(TvNavDestination.LIVE_TV)
+            add(TvNavDestination.GUIDE)
+            if (hasRecordableInputs) add(TvNavDestination.RECORDINGS)
+        }
+    } else {
+        emptyList()
+    }
+    val settingsFocusRequester = destinationRequesters.getValue(TvNavDestination.SETTINGS)
+
     Column(
         modifier = modifier
             .width(width)
             .fillMaxHeight()
             .background(MidnightCyanTokens.RailBg)
             .onFocusChanged { railHasFocus = it.hasFocus }
+            .focusProperties {
+                enter = { destinationRequesters[selectedDestination] ?: FocusRequester.Default }
+            }
             .padding(vertical = MidnightCyanTokens.OverscanVertical, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        val settingsFocusRequester = remember { FocusRequester() }
-        val lastTopFocusRequester = remember { FocusRequester() }
-
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
         ) {
-            val topDestinations = if (hasChannels) {
-                buildList {
-                    add(TvNavDestination.SEARCH)
-                    add(TvNavDestination.LIVE_TV)
-                    add(TvNavDestination.GUIDE)
-                    if (hasRecordableInputs) add(TvNavDestination.RECORDINGS)
-                }
-            } else {
-                emptyList()
-            }
             topDestinations.forEachIndexed { index, destination ->
                 val isLast = index == topDestinations.lastIndex
                 RailNavItem(
@@ -111,13 +118,15 @@ fun TvNavigationRail(
                     selected = selectedDestination == destination,
                     expanded = railHasFocus,
                     onClick = { onSelectDestination(destination) },
-                    modifier = if (isLast) {
-                        Modifier
-                            .focusRequester(lastTopFocusRequester)
-                            .focusProperties { down = settingsFocusRequester }
-                    } else {
-                        Modifier
-                    }
+                    modifier = Modifier
+                        .focusRequester(destinationRequesters.getValue(destination))
+                        .then(
+                            if (isLast) {
+                                Modifier.focusProperties { down = settingsFocusRequester }
+                            } else {
+                                Modifier
+                            }
+                        )
                 )
             }
         }
@@ -130,7 +139,9 @@ fun TvNavigationRail(
             modifier = Modifier
                 .focusRequester(settingsFocusRequester)
                 .focusProperties {
-                    if (hasChannels) up = lastTopFocusRequester
+                    topDestinations.lastOrNull()?.let { lastTop ->
+                        up = destinationRequesters.getValue(lastTop)
+                    }
                 }
         )
     }
