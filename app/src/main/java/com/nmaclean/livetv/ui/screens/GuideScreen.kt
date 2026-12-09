@@ -375,16 +375,21 @@ fun GuideScreen(
             mutableLongStateOf(System.currentTimeMillis().coerceIn(alignedStartMs, windowEndMs))
         }
 
+        LaunchedEffect(isPreviewVideoPlaying) {
+            android.util.Log.d("GuideFocus", "isPreviewVideoPlaying=$isPreviewVideoPlaying hScroll=${horizontalScrollState.value} row=$focusedRowIndex")
+        }
         val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
         val horizontalStabilitySpec = remember(defaultBringIntoViewSpec) {
             object : BringIntoViewSpec {
                 override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                     val allowHorizontal = (System.currentTimeMillis() - lastHorizontalKeyMs) <= 400L
-                    return if (allowHorizontal) {
+                    val dist = if (allowHorizontal) {
                         defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
                     } else {
                         0f
                     }
+                    android.util.Log.d("GuideFocus", "BringIntoView offset=$offset dist=$dist allow=$allowHorizontal hScroll=${horizontalScrollState.value}")
+                    return dist
                 }
             }
         }
