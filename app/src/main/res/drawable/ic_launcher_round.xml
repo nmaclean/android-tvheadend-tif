@@ -4,12 +4,28 @@
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-    <!-- Dark Blue Circular Background -->
+    <!-- Matte Deep Navy Circular Background -->
     <path
-        android:fillColor="#FF0D47A1"
+        android:fillColor="#FF061226"
         android:pathData="M24,4C12.95,4 4,12.95 4,24c0,11.05 8.95,20 20,20s20,-8.95 20,-20C44,12.95 35.05,4 24,4z"/>
-    <!-- White TV Icon -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M38,12H10c-2.2,0 -4,1.8 -4,4v16c0,2.2 1.8,4 4,4h9v3h-4v2h18v-2h-4v-3h9c2.2,0 4,-1.8 4,-4V16c0,-2.2 -1.8,-4 -4,-4zm0,20H10V16h28v16z"/>
+    <group
+        android:scaleX="0.48"
+        android:scaleY="0.48">
+        <!-- TV Outer Frame -->
+        <path
+            android:fillColor="#718298"
+            android:pathData="M20,25 h60 a8,8 0,0 1,8 8 v36 a8,8 0,0 1,-8 8 h-60 a8,8 0,0 1,-8 -8 v-36 a8,8 0,0 1,8 -8 z" />
+        <!-- TV Inner Screen Hole -->
+        <path
+            android:fillColor="#061226"
+            android:pathData="M25,29 h50 v34 h-50 z" />
+        <!-- TV Stand -->
+        <path
+            android:fillColor="#718298"
+            android:pathData="M38,81 h24 a2,2 0,0 0,2 -2 v-1 a2,2 0,0 0,-2 -2 h-24 a2,2 0,0 0,-2 2 v1 a2,2 0,0 0,2 2 z" />
+        <!-- Text "TV" Inside Screen -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M38,38 h12 v4 h-4 v16 h-4 v-16 h-4 z M52,38 h4 l3,13 l3,-13 h4 l-5,20 h-4 z" />
+    </group>
 </vector>
