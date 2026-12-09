@@ -434,7 +434,11 @@ fun GuideScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    .focusRestorer()
+                    .focusRestorer {
+                        cellFocusRequesters.getOrNull(focusedRowIndex)
+                            ?.getOrNull(findTargetProgIndex(focusedRowIndex))
+                            ?: FocusRequester.Default
+                    }
                     .onPreviewKeyEvent { keyEvent ->
                         if (keyEvent.type == KeyEventType.KeyDown) {
                             when (keyEvent.nativeKeyEvent.keyCode) {
