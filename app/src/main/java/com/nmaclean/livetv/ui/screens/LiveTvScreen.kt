@@ -117,7 +117,7 @@ fun LiveTvScreen(
     }
     val gridFocusRequester = remember { FocusRequester() }
     LaunchedEffect(filteredChannels.isNotEmpty()) {
-        if (filteredChannels.isNotEmpty()) {
+        if (filteredChannels.isNotEmpty() && initialFocusedChannelId == null) {
             delay(50L)
             runCatching { gridFocusRequester.requestFocus() }
         }
