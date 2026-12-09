@@ -117,7 +117,7 @@ fun LiveTvScreen(
     }
     val gridFocusRequester = remember { FocusRequester() }
     LaunchedEffect(filteredChannels.isNotEmpty()) {
-        if (filteredChannels.isNotEmpty() && initialFocusedChannelId == null) {
+        if (filteredChannels.isNotEmpty()) {
             delay(50L)
             runCatching { gridFocusRequester.requestFocus() }
         }
@@ -203,7 +203,6 @@ fun LiveTvScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier
                         .fillMaxSize()
-                        .focusRequester(gridFocusRequester)
                         .focusRestorer()
                 ) {
                     items(
@@ -216,7 +215,12 @@ fun LiveTvScreen(
                             epg = epg,
                             fallbackCategory = selectedCategory,
                             onFocused = { focusedChannel = channel },
-                            onClick = { onChannelClick(channel) }
+                            onClick = { onChannelClick(channel) },
+                            modifier = if (channel.id == activeChannel.id) {
+                                Modifier.focusRequester(gridFocusRequester)
+                            } else {
+                                Modifier
+                            }
                         )
                     }
                 }
@@ -454,7 +458,8 @@ private fun LiveChannelCard(
     epg: EpgRepository.ChannelEpg?,
     fallbackCategory: String,
     onFocused: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val current = epg?.currentProgram
@@ -467,7 +472,7 @@ private fun LiveChannelCard(
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(112.dp)
             .clip(RoundedCornerShape(10.dp))

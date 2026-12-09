@@ -181,10 +181,7 @@ class MainActivity : ComponentActivity() {
                                 adjacentChannels = osdChannels,
                                 adjacentEpg = osdEpg,
                                 onTimeout = { showOsd = false },
-                                onGuideClick = {
-                                    fullscreenChannel = null
-                                    selectedDestination = TvNavDestination.GUIDE
-                                },
+                                onGuideClick = { fullscreenChannel = null },
                                 onAudioSubtitlesClick = {
                                     showOsd = false
                                     showTrackSelection = true
