@@ -546,7 +546,8 @@ fun GuideScreen(
                                             }
                                             val isRecordingScheduled = (prog.eventId > 0L && prog.eventId in scheduledEventIds) ||
                                                 prog.title.trim().lowercase() in seriesTitles
-                                            val cellMod = if (rowIndex == lazyListState.firstVisibleItemIndex && progIdx == 0) {
+                                            val hasLiveNow = rowPrograms.any { (p, _) -> nowMs in p.startTimeMs..p.endTimeMs }
+                                            val cellMod = if (rowIndex == lazyListState.firstVisibleItemIndex && (isLiveNow || (!hasLiveNow && progIdx == 0))) {
                                                 Modifier
                                                     .focusRequester(gridFocusRequester)
                                                     .focusRequester(cellFocusRequesters[rowIndex][progIdx])
