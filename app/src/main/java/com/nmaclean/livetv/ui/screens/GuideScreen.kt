@@ -404,6 +404,7 @@ fun GuideScreen(
             scope.launch {
                 if (needScroll) {
                     lazyListState.scrollToItem(targetRow)
+                    delay(16L)
                 }
                 val requester = if (focusedIsChannelHeader) {
                     rowChannelFocusRequesters[targetRow]
