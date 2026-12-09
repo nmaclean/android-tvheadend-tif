@@ -83,6 +83,9 @@ class MainActivity : ComponentActivity() {
             var fullscreenChannel by remember { mutableStateOf<TvhChannel?>(null) }
             var previewChannel by remember { mutableStateOf<TvhChannel?>(null) }
             var previewBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+            var osdChannels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
+            var osdEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
+            var activeTvView by remember { mutableStateOf<android.media.tv.TvView?>(null) }
 
             androidx.activity.compose.BackHandler(enabled = fullscreenChannel != null) {
                 fullscreenChannel = null
@@ -91,11 +94,6 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.key(activePalette.id) {
             TvTheme(palette = activePalette) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
-                        channel = fullscreenChannel ?: previewChannel,
-                        isFullscreen = fullscreenChannel != null,
-                        previewBounds = previewBounds
-                    )
                     if (fullscreenChannel == null) {
                         TvhLauncherShell(
                         onTuneChannel = { channel -> fullscreenChannel = channel },
@@ -113,11 +111,23 @@ class MainActivity : ComponentActivity() {
                         promptDeleteSeriesRule(rule, onRefresh)
                     },
                     onPreviewChannelChanged = { ch -> previewChannel = ch },
-                    onPreviewBoundsChanged = { bounds -> previewBounds = bounds }
+                    onPreviewBoundsChanged = { bounds -> previewBounds = bounds },
+                    onChannelsUpdated = { chs, epg ->
+                        osdChannels = chs
+                        osdEpg = epg
+                    }
                 )
-                    } else {
+                    }
+                    com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
+                        channel = fullscreenChannel ?: previewChannel,
+                        isFullscreen = fullscreenChannel != null,
+                        previewBounds = previewBounds,
+                        onTvViewReady = { tv -> activeTvView = tv }
+                    )
+                    if (fullscreenChannel != null) {
                         val fsChannel = fullscreenChannel!!
                         var showOsd by remember(fsChannel.id) { mutableStateOf(true) }
+                        var showTrackSelection by remember(fsChannel.id) { mutableStateOf(false) }
                         var interactionTick by remember { mutableIntStateOf(0) }
                         val osdFocusRequester = remember { FocusRequester() }
                         LaunchedEffect(fsChannel.id, showOsd) {
@@ -153,17 +163,61 @@ class MainActivity : ComponentActivity() {
                                 visible = showOsd,
                                 interactionTick = interactionTick,
                                 currentChannel = fsChannel,
-                                currentEpg = null,
-                                adjacentChannels = emptyList(),
-                                adjacentEpg = emptyMap(),
+                                currentEpg = osdEpg[fsChannel.id],
+                                adjacentChannels = osdChannels,
+                                adjacentEpg = osdEpg,
                                 onTimeout = { showOsd = false },
                                 onGuideClick = { fullscreenChannel = null },
-                                onAudioSubtitlesClick = { showOsd = false },
+                                onAudioSubtitlesClick = {
+                                    showOsd = false
+                                    showTrackSelection = true
+                                },
                                 onQuickZapChannel = { ch ->
                                     fullscreenChannel = ch
                                     interactionTick++
                                 }
                             )
+                            if (showTrackSelection) {
+                                val audioTracks = remember(fsChannel.id, showTrackSelection) {
+                                    activeTvView?.getTracks(android.media.tv.TvTrackInfo.TYPE_AUDIO)
+                                        ?.mapIndexed { idx, t ->
+                                            com.nmaclean.livetv.ui.components.TrackOption(
+                                                id = t.id,
+                                                label = t.language?.uppercase() ?: "Track ${idx + 1}"
+                                            )
+                                        } ?: emptyList()
+                                }
+                                val subtitleTracks = remember(fsChannel.id, showTrackSelection) {
+                                    activeTvView?.getTracks(android.media.tv.TvTrackInfo.TYPE_SUBTITLE)
+                                        ?.mapIndexed { idx, t ->
+                                            com.nmaclean.livetv.ui.components.TrackOption(
+                                                id = t.id,
+                                                label = t.language?.uppercase() ?: "Subtitle ${idx + 1}"
+                                            )
+                                        } ?: emptyList()
+                                }
+                                var selectedAudioId by remember(fsChannel.id, showTrackSelection) {
+                                    mutableStateOf(activeTvView?.getSelectedTrack(android.media.tv.TvTrackInfo.TYPE_AUDIO))
+                                }
+                                var selectedSubId by remember(fsChannel.id, showTrackSelection) {
+                                    mutableStateOf(activeTvView?.getSelectedTrack(android.media.tv.TvTrackInfo.TYPE_SUBTITLE))
+                                }
+                                com.nmaclean.livetv.ui.components.TrackSelectionOverlay(
+                                    audioTracks = audioTracks,
+                                    selectedAudioId = selectedAudioId,
+                                    subtitleTracks = subtitleTracks,
+                                    selectedSubtitleId = selectedSubId,
+                                    onSelectAudio = { id ->
+                                        selectedAudioId = id
+                                        activeTvView?.selectTrack(android.media.tv.TvTrackInfo.TYPE_AUDIO, id)
+                                    },
+                                    onSelectSubtitle = { id ->
+                                        selectedSubId = id
+                                        activeTvView?.selectTrack(android.media.tv.TvTrackInfo.TYPE_SUBTITLE, id)
+                                    },
+                                    onDismiss = { showTrackSelection = false }
+                                )
+                            }
                         }
                     }
                 }
@@ -181,7 +235,8 @@ class MainActivity : ComponentActivity() {
         onCancelScheduled: (TvhRecording, () -> Unit) -> Unit,
         onDeleteSeriesRule: (TvhSeriesRule, () -> Unit) -> Unit,
         onPreviewChannelChanged: (TvhChannel?) -> Unit,
-        onPreviewBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit
+        onPreviewBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit,
+        onChannelsUpdated: (List<TvhChannel>, Map<Long, EpgRepository.ChannelEpg>) -> Unit
     ) {
         var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
         var channels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
@@ -233,6 +288,7 @@ class MainActivity : ComponentActivity() {
                 )
                 guidePrograms = loadedGuide
                 currentEpg = TifUiRepository.deriveCurrentEpgFromWindow(loadedChannels, loadedGuide, now)
+                onChannelsUpdated(loadedChannels, currentEpg)
             }
         }
 
