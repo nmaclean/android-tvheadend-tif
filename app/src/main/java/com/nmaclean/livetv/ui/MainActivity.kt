@@ -234,7 +234,12 @@ class MainActivity : ComponentActivity() {
                         channels = channels,
                         currentEpg = currentEpg,
                         isLoading = isLoadingChannels,
-                        onChannelClick = onTuneChannel
+                        onChannelClick = onTuneChannel,
+                        onScheduleProgram = { ch, prog ->
+                            if (TifUiRepository.canRecordInput(this@MainActivity, ch.inputId)) {
+                                selectedProgramModal = ch to prog
+                            }
+                        }
                     )
                     TvNavDestination.GUIDE -> {
                         LaunchedEffect(focusGuideTick, channels.size) {
