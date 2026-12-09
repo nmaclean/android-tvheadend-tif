@@ -206,11 +206,12 @@ fun GuideScreen(
             return@Column
         }
 
-        var previewChannel by remember(filteredChannels) {
-            mutableStateOf(filteredChannels.firstOrNull())
+        var previewChannelId by remember(selectedCategory) {
+            mutableStateOf<Long?>(null)
         }
         // Live TV Preview & Details Header
-        val activeChannel = previewChannel ?: filteredChannels.firstOrNull()
+        val activeChannel = filteredChannels.firstOrNull { it.id == previewChannelId }
+            ?: filteredChannels.firstOrNull()
         if (activeChannel != null) {
             val activeEpg = currentEpg[activeChannel.id]
             LiveTvHeroPanel(
@@ -451,8 +452,8 @@ fun GuideScreen(
                                 focusedIsChannelHeader = true
                             },
                             onClick = {
-                                if (previewChannel?.id != channel.id) {
-                                    previewChannel = channel
+                                if (previewChannelId != channel.id) {
+                                    previewChannelId = channel.id
                                 } else {
                                     onTuneChannel(channel)
                                 }
@@ -497,8 +498,8 @@ fun GuideScreen(
                                                 focusedIsChannelHeader = false
                                             },
                                             onClick = {
-                                if (previewChannel?.id != channel.id) {
-                                    previewChannel = channel
+                                if (previewChannelId != channel.id) {
+                                    previewChannelId = channel.id
                                 } else {
                                     onTuneChannel(channel)
                                 }
