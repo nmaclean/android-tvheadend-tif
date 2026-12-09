@@ -426,16 +426,9 @@ fun GuideScreen(
             }
         }
 
-        val verticalStabilitySpec = remember(defaultBringIntoViewSpec) {
+        val verticalStabilitySpec = remember {
             object : BringIntoViewSpec {
-                override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-                    val allowVertical = (System.currentTimeMillis() - lastVerticalKeyMs) <= 400L
-                    return if (allowVertical) {
-                        defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
-                    } else {
-                        0f
-                    }
-                }
+                override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
             }
         }
 
