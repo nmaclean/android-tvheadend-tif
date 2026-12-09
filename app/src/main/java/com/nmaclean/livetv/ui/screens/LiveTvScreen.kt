@@ -44,7 +44,10 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -376,19 +379,38 @@ private fun InlineLiveTvPreview(
     if (inputId.isBlank() || channelUri == null) return
 
     var tvViewRef by remember { mutableStateOf<TvView?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isPaused by remember { mutableStateOf(false) }
+    var resumeTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(channel.id, tvViewRef) {
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    isPaused = true
+                    runCatching { tvViewRef?.reset() }
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    isPaused = false
+                    resumeTick++
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            runCatching { tvViewRef?.reset() }
+        }
+    }
+
+    LaunchedEffect(channel.id, tvViewRef, resumeTick, isPaused) {
+        if (isPaused) return@LaunchedEffect
         val view = tvViewRef ?: return@LaunchedEffect
         delay(300L)
         runCatching {
             view.reset()
             view.tune(inputId, channelUri)
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching { tvViewRef?.reset() }
         }
     }
 
