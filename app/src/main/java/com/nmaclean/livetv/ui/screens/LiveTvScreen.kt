@@ -90,6 +90,7 @@ fun LiveTvScreen(
     onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo) -> Unit = { _, _ -> },
     onPreviewChannelChanged: (TvhChannel?) -> Unit = {},
     onPreviewBoundsChanged: (Rect) -> Unit = {},
+    initialFocusedChannelId: Long? = null,
     modifier: Modifier = Modifier
 ) {
     val categories = TifUiRepository.CHANNEL_CATEGORIES
@@ -107,8 +108,11 @@ fun LiveTvScreen(
         }
     }
 
-    var focusedChannel by remember(filteredChannels) {
-        mutableStateOf(filteredChannels.firstOrNull())
+    var focusedChannel by remember(filteredChannels, initialFocusedChannelId) {
+        mutableStateOf(
+            filteredChannels.firstOrNull { it.id == initialFocusedChannelId }
+                ?: filteredChannels.firstOrNull()
+        )
     }
     val gridFocusRequester = remember { FocusRequester() }
     LaunchedEffect(filteredChannels.isNotEmpty()) {
