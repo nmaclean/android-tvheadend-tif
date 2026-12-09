@@ -4,7 +4,29 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M80,30H28c-4.4,0 -8,3.6 -8,8v32c0,4.4 3.6,8 8,8h18v6h-8v4h36v-4h-8v-6h18c4.4,0 8,-3.6 8,-8V38c0,-4.4 -3.6,-8 -8,-8zm0,40H28V38h52v32z"/>
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <!-- TV Outer Frame -->
+        <path
+            android:fillColor="#718298"
+            android:pathData="M20,25 h60 a8,8 0,0 1,8 8 v36 a8,8 0,0 1,-8 8 h-60 a8,8 0,0 1,-8 -8 v-36 a8,8 0,0 1,8 -8 z" />
+
+        <!-- TV Inner Screen Hole -->
+        <path
+            android:fillColor="#061226"
+            android:pathData="M25,29 h50 v34 h-50 z" />
+
+        <!-- TV Stand -->
+        <path
+            android:fillColor="#718298"
+            android:pathData="M38,81 h24 a2,2 0,0 0,2 -2 v-1 a2,2 0,0 0,-2 -2 h-24 a2,2 0,0 0,-2 2 v1 a2,2 0,0 0,2 2 z" />
+
+        <!-- Text "TV" Inside Screen -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M38,38 h12 v4 h-4 v16 h-4 v-16 h-4 z M52,38 h4 l3,13 l3,-13 h4 l-5,20 h-4 z" />
+    </group>
 </vector>
