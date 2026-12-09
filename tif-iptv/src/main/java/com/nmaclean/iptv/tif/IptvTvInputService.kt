@@ -6,6 +6,7 @@ import android.media.tv.TvInputService
 import android.net.Uri
 import android.util.Log
 import android.view.Surface
+import com.nmaclean.iptv.epg.IptvEpgSyncWorker
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -17,6 +18,11 @@ class IptvTvInputService : TvInputService() {
 
     companion object {
         private const val TAG = "IptvTvInputService"
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        IptvEpgSyncWorker.schedulePeriodicSync(applicationContext)
     }
 
     override fun onCreateSession(inputId: String): Session {
