@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -96,6 +98,13 @@ fun LiveTvScreen(
 
     var focusedChannel by remember(filteredChannels) {
         mutableStateOf(filteredChannels.firstOrNull())
+    }
+    val gridFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(filteredChannels.isNotEmpty()) {
+        if (filteredChannels.isNotEmpty()) {
+            delay(50L)
+            runCatching { gridFocusRequester.requestFocus() }
+        }
     }
 
     Column(
@@ -173,6 +182,7 @@ fun LiveTvScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier
                         .fillMaxSize()
+                        .focusRequester(gridFocusRequester)
                         .focusRestorer()
                 ) {
                     items(
@@ -196,7 +206,7 @@ fun LiveTvScreen(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun LiveTvHeroPanel(
+internal fun LiveTvHeroPanel(
     channel: TvhChannel,
     epg: EpgRepository.ChannelEpg?,
     fallbackCategory: String,
