@@ -505,6 +505,7 @@ fun GuideScreen(
                                             onFocused = {
                                                 focusedRowIndex = rowIndex
                                                 focusedIsChannelHeader = false
+                                                focusedChannelId = channel.id
                                             },
                                             onClick = {
                                 if (previewChannelId != channel.id) {
@@ -549,6 +550,7 @@ fun GuideScreen(
                                                 onFocused = {
                                                     focusedRowIndex = rowIndex
                                                     focusedIsChannelHeader = false
+                                                focusedChannelId = channel.id
                                                     if (!isVerticalNav) {
                                                         cursorTimeMs = ((clampedStartMs + clampedEndMs) / 2L)
                                                             .coerceIn(alignedStartMs, windowEndMs)
