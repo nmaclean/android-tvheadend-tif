@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -378,7 +379,6 @@ private fun InlineLiveTvPreview(
     }
     if (inputId.isBlank() || channelUri == null) return
 
-    var tvViewRef by remember { mutableStateOf<TvView?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var isPaused by remember { mutableStateOf(false) }
     var resumeTick by remember { mutableIntStateOf(0) }
@@ -386,10 +386,7 @@ private fun InlineLiveTvPreview(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
-                    isPaused = true
-                    runCatching { tvViewRef?.reset() }
-                }
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> isPaused = true
                 Lifecycle.Event.ON_RESUME -> {
                     isPaused = false
                     resumeTick++
@@ -398,28 +395,35 @@ private fun InlineLiveTvPreview(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            runCatching { tvViewRef?.reset() }
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(channel.id, tvViewRef, resumeTick, isPaused) {
-        if (isPaused) return@LaunchedEffect
-        val view = tvViewRef ?: return@LaunchedEffect
-        delay(300L)
-        runCatching {
-            view.reset()
-            view.tune(inputId, channelUri)
+    if (!isPaused) {
+        key(channel.id, resumeTick) {
+            var tvViewRef by remember { mutableStateOf<TvView?>(null) }
+
+            LaunchedEffect(channel.id, tvViewRef) {
+                val view = tvViewRef ?: return@LaunchedEffect
+                delay(300L)
+                runCatching {
+                    view.tune(inputId, channelUri)
+                }
+            }
+
+            DisposableEffect(Unit) {
+                onDispose {
+                    runCatching { tvViewRef?.reset() }
+                }
+            }
+
+            AndroidView(
+                factory = { context ->
+                    TvView(context).also { tvViewRef = it }
+                },
+                modifier = modifier
+            )
         }
     }
-
-    AndroidView(
-        factory = { context ->
-            TvView(context).also { tvViewRef = it }
-        },
-        modifier = modifier
-    )
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
