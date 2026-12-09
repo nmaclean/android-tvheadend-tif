@@ -408,12 +408,26 @@ fun GuideScreen(
 
         fun focusRowAtCurrentColumn(targetRow: Int) {
             if (targetRow !in filteredChannels.indices) return
+            val movingDown = targetRow > focusedRowIndex
             isVerticalNav = true
-            val visibleIndices = lazyListState.layoutInfo.visibleItemsInfo.map { it.index }
-            val needScroll = targetRow !in visibleIndices
+            val layoutInfo = lazyListState.layoutInfo
+            val fullyVisible = layoutInfo.visibleItemsInfo.filter {
+                it.offset >= 0 && it.offset + it.size <= layoutInfo.viewportEndOffset
+            }.map { it.index }
+            val scrollTarget: Int? = when {
+                fullyVisible.isEmpty() -> targetRow
+                movingDown && targetRow >= fullyVisible.last() -> {
+                    (lazyListState.firstVisibleItemIndex + 1).coerceAtMost(targetRow)
+                }
+                !movingDown && targetRow <= fullyVisible.first() -> {
+                    (targetRow - 1).coerceAtLeast(0)
+                }
+                targetRow !in layoutInfo.visibleItemsInfo.map { it.index } -> targetRow
+                else -> null
+            }
             scope.launch {
-                if (needScroll) {
-                    lazyListState.scrollToItem(targetRow)
+                if (scrollTarget != null) {
+                    lazyListState.scrollToItem(scrollTarget)
                     delay(16L)
                 }
                 val requester = if (focusedIsChannelHeader) {
