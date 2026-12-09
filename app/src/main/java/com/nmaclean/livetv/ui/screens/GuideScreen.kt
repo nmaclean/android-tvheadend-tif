@@ -355,10 +355,12 @@ fun GuideScreen(
             }
         }
         var focusedRowIndex by remember { mutableIntStateOf(initialRowIndex) }
+        var hasAppliedInitialScroll by remember { mutableStateOf(false) }
         LaunchedEffect(initialChannelId, filteredChannels.size) {
-            if (initialChannelId != null) {
+            if (!hasAppliedInitialScroll && initialChannelId != null && filteredChannels.isNotEmpty()) {
                 val idx = filteredChannels.indexOfFirst { it.id == initialChannelId }
                 if (idx >= 0) {
+                    hasAppliedInitialScroll = true
                     focusedRowIndex = idx
                     lazyListState.scrollToItem((idx - 1).coerceAtLeast(0))
                     kotlinx.coroutines.delay(50L)
