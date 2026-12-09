@@ -85,7 +85,7 @@ private const val DP_PER_MINUTE = 2.6f
 private const val SLOT_MINUTES = 30
 private const val TOTAL_SLOTS = 24 // 12-hour continuous window
 private val CHANNEL_HEADER_WIDTH = 116.dp
-private val ROW_HEIGHT = 46.dp
+private val ROW_HEIGHT = 38.dp
 
 /**
  * Continuous EPG Guide with inline preview card, sticky 30-minute intervals, and vertical cyan NOW line (`epg.png`).
@@ -204,6 +204,29 @@ fun GuideScreen(
                 )
             }
             return@Column
+        }
+
+        // Live TV Preview & Details Header
+        val activeChannel = filteredChannels.firstOrNull()
+        if (activeChannel != null) {
+            val activeEpg = currentEpg[activeChannel.id]
+            LiveTvHeroPanel(
+                channel = activeChannel,
+                epg = activeEpg,
+                fallbackCategory = selectedCategory,
+                onWatchLive = { onTuneChannel(activeChannel) },
+                onRecord = {
+                    activeEpg?.currentProgram?.let { prog ->
+                        onScheduleProgram(activeChannel, prog)
+                    }
+                },
+                onSeriesLink = {
+                    activeEpg?.currentProgram?.let { prog ->
+                        onScheduleProgram(activeChannel, prog)
+                    }
+                }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
         // Sticky Time Header Row
