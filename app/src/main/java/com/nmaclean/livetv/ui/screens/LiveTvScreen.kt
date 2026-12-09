@@ -43,8 +43,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
@@ -83,6 +86,8 @@ fun LiveTvScreen(
     isLoading: Boolean,
     onChannelClick: (TvhChannel) -> Unit,
     onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo) -> Unit = { _, _ -> },
+    onPreviewChannelChanged: (TvhChannel?) -> Unit = {},
+    onPreviewBoundsChanged: (Rect) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val categories = TifUiRepository.CHANNEL_CATEGORIES
@@ -159,6 +164,9 @@ fun LiveTvScreen(
             else -> {
                 val activeChannel = focusedChannel ?: filteredChannels.first()
                 val activeEpg = currentEpg[activeChannel.id]
+                LaunchedEffect(activeChannel.id) {
+                    onPreviewChannelChanged(activeChannel)
+                }
 
                 LiveTvHeroPanel(
                     channel = activeChannel,
@@ -174,7 +182,8 @@ fun LiveTvScreen(
                         activeEpg?.currentProgram?.let { prog ->
                             onScheduleProgram(activeChannel, prog)
                         }
-                    }
+                    },
+                    onPreviewBoundsChanged = onPreviewBoundsChanged
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -216,7 +225,8 @@ internal fun LiveTvHeroPanel(
     fallbackCategory: String,
     onWatchLive: () -> Unit,
     onRecord: () -> Unit,
-    onSeriesLink: () -> Unit
+    onSeriesLink: () -> Unit,
+    onPreviewBoundsChanged: (Rect) -> Unit = {}
 ) {
     val current = epg?.currentProgram
     val badgeStyle = resolveCategoryBadgeStyle(current?.genre, fallbackCategory)
@@ -240,7 +250,8 @@ internal fun LiveTvHeroPanel(
                 .fillMaxHeight()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.Black)
+                .background(Color.Transparent)
+                .onGloballyPositioned { onPreviewBoundsChanged(it.boundsInRoot()) }
                 .focusCyanBorder(previewFocused, cornerRadius = 8.dp)
                 .onFocusChanged { previewFocused = it.isFocused }
                 .focusable()
@@ -264,11 +275,6 @@ internal fun LiveTvHeroPanel(
                     fontWeight = FontWeight.Bold
                 )
             }
-
-            InlineLiveTvPreview(
-                channel = channel,
-                modifier = Modifier.fillMaxSize()
-            )
         }
 
         // Programme Details & Quick Actions

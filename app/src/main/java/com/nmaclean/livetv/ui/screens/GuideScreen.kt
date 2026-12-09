@@ -102,6 +102,8 @@ fun GuideScreen(
     seriesTitles: Set<String> = emptySet(),
     onTuneChannel: (TvhChannel) -> Unit,
     onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo) -> Unit,
+    onPreviewChannelChanged: (TvhChannel?) -> Unit = {},
+    onPreviewBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit = {},
     gridFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
@@ -220,6 +222,9 @@ fun GuideScreen(
         // Live TV Preview & Details Header
         val activeChannel = filteredChannels.firstOrNull { it.id == previewChannelId }
             ?: filteredChannels.firstOrNull()
+        LaunchedEffect(activeChannel?.id) {
+            onPreviewChannelChanged(activeChannel)
+        }
         if (activeChannel != null) {
             val activeEpg = currentEpg[activeChannel.id]
             LiveTvHeroPanel(
@@ -236,7 +241,8 @@ fun GuideScreen(
                     activeEpg?.currentProgram?.let { prog ->
                         onScheduleProgram(activeChannel, prog)
                     }
-                }
+                },
+                onPreviewBoundsChanged = onPreviewBoundsChanged
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
