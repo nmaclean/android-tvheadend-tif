@@ -370,6 +370,7 @@ fun GuideScreen(
         }
         var focusedIsChannelHeader by remember { mutableStateOf(false) }
         var isVerticalNav by remember { mutableStateOf(false) }
+        var lastHorizontalKeyMs by remember { mutableLongStateOf(0L) }
         var cursorTimeMs by remember(alignedStartMs, windowEndMs) {
             mutableLongStateOf(System.currentTimeMillis().coerceIn(alignedStartMs, windowEndMs))
         }
@@ -378,7 +379,12 @@ fun GuideScreen(
         val horizontalStabilitySpec = remember(defaultBringIntoViewSpec) {
             object : BringIntoViewSpec {
                 override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-                    return if (isVerticalNav) 0f else defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                    val allowHorizontal = (System.currentTimeMillis() - lastHorizontalKeyMs) <= 400L
+                    return if (allowHorizontal) {
+                        defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                    } else {
+                        0f
+                    }
                 }
             }
         }
@@ -452,6 +458,7 @@ fun GuideScreen(
                                 android.view.KeyEvent.KEYCODE_DPAD_LEFT,
                                 android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
                                     isVerticalNav = false
+                                    lastHorizontalKeyMs = System.currentTimeMillis()
                                     false
                                 }
                                 else -> false
