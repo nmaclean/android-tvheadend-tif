@@ -39,11 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -251,6 +253,10 @@ internal fun LiveTvHeroPanel(
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color.Transparent)
+                .drawWithContent {
+                    drawRect(Color.Transparent, blendMode = BlendMode.Clear)
+                    drawContent()
+                }
                 .onGloballyPositioned { onPreviewBoundsChanged(it.boundsInRoot()) }
                 .focusCyanBorder(previewFocused, cornerRadius = 8.dp)
                 .onFocusChanged { previewFocused = it.isFocused }
