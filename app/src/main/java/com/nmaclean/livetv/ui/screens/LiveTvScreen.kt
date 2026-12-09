@@ -90,6 +90,7 @@ fun LiveTvScreen(
     onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo) -> Unit = { _, _ -> },
     onPreviewChannelChanged: (TvhChannel?) -> Unit = {},
     onPreviewBoundsChanged: (Rect) -> Unit = {},
+    isPreviewVideoPlaying: Boolean = false,
     initialFocusedChannelId: Long? = null,
     modifier: Modifier = Modifier
 ) {
@@ -189,7 +190,8 @@ fun LiveTvScreen(
                             onScheduleProgram(activeChannel, prog)
                         }
                     },
-                    onPreviewBoundsChanged = onPreviewBoundsChanged
+                    onPreviewBoundsChanged = onPreviewBoundsChanged,
+                    isPreviewVideoPlaying = isPreviewVideoPlaying
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -232,7 +234,8 @@ internal fun LiveTvHeroPanel(
     onWatchLive: () -> Unit,
     onRecord: () -> Unit,
     onSeriesLink: () -> Unit,
-    onPreviewBoundsChanged: (Rect) -> Unit = {}
+    onPreviewBoundsChanged: (Rect) -> Unit = {},
+    isPreviewVideoPlaying: Boolean = false
 ) {
     val current = epg?.currentProgram
     val badgeStyle = resolveCategoryBadgeStyle(current?.genre, fallbackCategory)
@@ -268,7 +271,8 @@ internal fun LiveTvHeroPanel(
                 .clickable(onClick = onWatchLive),
             contentAlignment = Alignment.Center
         ) {
-            if (channel.icon.isNotBlank()) {
+            if (!isPreviewVideoPlaying) {
+                if (channel.icon.isNotBlank()) {
                 AsyncImage(
                     model = channel.icon,
                     contentDescription = channel.name,
@@ -284,6 +288,7 @@ internal fun LiveTvHeroPanel(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
             }
         }
 
