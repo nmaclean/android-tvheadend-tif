@@ -209,6 +209,14 @@ fun GuideScreen(
         var previewChannelId by remember(selectedCategory) {
             mutableStateOf<Long?>(null)
         }
+        var focusedChannelId by remember(selectedCategory) {
+            mutableStateOf<Long?>(null)
+        }
+        LaunchedEffect(focusedChannelId) {
+            val id = focusedChannelId ?: return@LaunchedEffect
+            delay(450L)
+            previewChannelId = id
+        }
         // Live TV Preview & Details Header
         val activeChannel = filteredChannels.firstOrNull { it.id == previewChannelId }
             ?: filteredChannels.firstOrNull()
@@ -450,6 +458,7 @@ fun GuideScreen(
                             onFocused = {
                                 focusedRowIndex = rowIndex
                                 focusedIsChannelHeader = true
+                                focusedChannelId = channel.id
                             },
                             onClick = {
                                 if (previewChannelId != channel.id) {
