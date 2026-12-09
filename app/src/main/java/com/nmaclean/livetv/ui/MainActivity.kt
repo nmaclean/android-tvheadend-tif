@@ -27,7 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.model.TvhRecording
@@ -112,6 +115,56 @@ class MainActivity : ComponentActivity() {
                     onPreviewChannelChanged = { ch -> previewChannel = ch },
                     onPreviewBoundsChanged = { bounds -> previewBounds = bounds }
                 )
+                    } else {
+                        val fsChannel = fullscreenChannel!!
+                        var showOsd by remember(fsChannel.id) { mutableStateOf(true) }
+                        var interactionTick by remember { mutableIntStateOf(0) }
+                        val osdFocusRequester = remember { FocusRequester() }
+                        LaunchedEffect(fsChannel.id, showOsd) {
+                            if (!showOsd) {
+                                runCatching { osdFocusRequester.requestFocus() }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .focusRequester(osdFocusRequester)
+                                .focusable()
+                                .onPreviewKeyEvent { ev ->
+                                    if (ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && !showOsd) {
+                                        when (ev.nativeKeyEvent.keyCode) {
+                                            android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                                            android.view.KeyEvent.KEYCODE_ENTER,
+                                            android.view.KeyEvent.KEYCODE_INFO,
+                                            android.view.KeyEvent.KEYCODE_DPAD_UP,
+                                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                                                showOsd = true
+                                                interactionTick++
+                                                true
+                                            }
+                                            else -> false
+                                        }
+                                    } else {
+                                        false
+                                    }
+                                }
+                        ) {
+                            com.nmaclean.livetv.ui.components.PlayerOsdOverlay(
+                                visible = showOsd,
+                                interactionTick = interactionTick,
+                                currentChannel = fsChannel,
+                                currentEpg = null,
+                                adjacentChannels = emptyList(),
+                                adjacentEpg = emptyMap(),
+                                onTimeout = { showOsd = false },
+                                onGuideClick = { fullscreenChannel = null },
+                                onAudioSubtitlesClick = { showOsd = false },
+                                onQuickZapChannel = { ch ->
+                                    fullscreenChannel = ch
+                                    interactionTick++
+                                }
+                            )
+                        }
                     }
                 }
             }
