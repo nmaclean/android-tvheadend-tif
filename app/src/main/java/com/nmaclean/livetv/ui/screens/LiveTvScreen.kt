@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +62,9 @@ import com.nmaclean.livetv.ui.theme.focusCyanBorder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * 4-column Live TV browser with an inline live-video hero preview & details panel.
@@ -80,8 +83,15 @@ fun LiveTvScreen(
     var selectedCategoryIdx by remember { mutableIntStateOf(0) }
     val selectedCategory = categories[selectedCategoryIdx]
 
-    val filteredChannels = remember(channels, selectedCategory, currentEpg) {
-        TifUiRepository.filterChannelsByCategory(channels, selectedCategory, currentEpg)
+    val filteredChannels by produceState(
+        initialValue = emptyList<TvhChannel>(),
+        channels,
+        selectedCategory,
+        currentEpg
+    ) {
+        value = withContext(Dispatchers.Default) {
+            TifUiRepository.filterChannelsByCategory(channels, selectedCategory, currentEpg)
+        }
     }
 
     var focusedChannel by remember(filteredChannels) {
@@ -354,7 +364,7 @@ private fun InlineLiveTvPreview(
 
     LaunchedEffect(channel.id, tvViewRef) {
         val view = tvViewRef ?: return@LaunchedEffect
-        delay(250L)
+        delay(300L)
         runCatching {
             view.reset()
             view.tune(inputId, channelUri)
