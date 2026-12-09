@@ -77,11 +77,20 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val activePalette by com.nmaclean.livetv.ui.theme.ThemeRepository.palette.collectAsState()
+            var fullscreenChannel by remember { mutableStateOf<TvhChannel?>(null) }
+            var previewChannel by remember { mutableStateOf<TvhChannel?>(null) }
+            var previewBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+
+            androidx.activity.compose.BackHandler(enabled = fullscreenChannel != null) {
+                fullscreenChannel = null
+            }
+
             androidx.compose.runtime.key(activePalette.id) {
             TvTheme(palette = activePalette) {
-                TvhLauncherShell(
-                    onTuneChannel = { channel -> launchPlayerForChannel(channel) },
-                    onOpenSettings = { startActivity(Intent(this, InputManagerActivity::class.java)) },
+                Box(modifier = Modifier.fillMaxSize()) {
+                    TvhLauncherShell(
+                        onTuneChannel = { channel -> fullscreenChannel = channel },
+                    onOpenSettings = { startActivity(Intent(this@MainActivity, InputManagerActivity::class.java)) },
                     onScheduleProgram = { channel, program, onRefresh ->
                         promptScheduleProgram(channel, program, onRefresh)
                     },
@@ -93,8 +102,16 @@ class MainActivity : ComponentActivity() {
                     },
                     onDeleteSeriesRule = { rule, onRefresh ->
                         promptDeleteSeriesRule(rule, onRefresh)
-                    }
+                    },
+                    onPreviewChannelChanged = { ch -> previewChannel = ch },
+                    onPreviewBoundsChanged = { bounds -> previewBounds = bounds }
                 )
+                com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
+                    channel = fullscreenChannel ?: previewChannel,
+                    isFullscreen = fullscreenChannel != null,
+                    previewBounds = previewBounds
+                )
+                }
             }
             }
         }
@@ -107,7 +124,9 @@ class MainActivity : ComponentActivity() {
         onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo, () -> Unit) -> Unit,
         onPlayRecording: (TvhRecording, () -> Unit) -> Unit,
         onCancelScheduled: (TvhRecording, () -> Unit) -> Unit,
-        onDeleteSeriesRule: (TvhSeriesRule, () -> Unit) -> Unit
+        onDeleteSeriesRule: (TvhSeriesRule, () -> Unit) -> Unit,
+        onPreviewChannelChanged: (TvhChannel?) -> Unit,
+        onPreviewBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit
     ) {
         var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
         var channels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
@@ -239,7 +258,9 @@ class MainActivity : ComponentActivity() {
                             if (TifUiRepository.canRecordInput(this@MainActivity, ch.inputId)) {
                                 selectedProgramModal = ch to prog
                             }
-                        }
+                        },
+                        onPreviewChannelChanged = onPreviewChannelChanged,
+                        onPreviewBoundsChanged = onPreviewBoundsChanged
                     )
                     TvNavDestination.GUIDE -> {
                         LaunchedEffect(focusGuideTick, channels.size) {
@@ -263,6 +284,8 @@ class MainActivity : ComponentActivity() {
                                     selectedProgramModal = ch to prog
                                 }
                             },
+                            onPreviewChannelChanged = onPreviewChannelChanged,
+                            onPreviewBoundsChanged = onPreviewBoundsChanged,
                             gridFocusRequester = guideGridFocusRequester
                         )
                     }
