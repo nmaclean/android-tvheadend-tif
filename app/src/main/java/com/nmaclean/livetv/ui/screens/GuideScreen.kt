@@ -68,6 +68,8 @@ import coil.compose.AsyncImage
 import com.nmaclean.livetv.model.TvhChannel
 import com.nmaclean.livetv.sync.EpgRepository
 import com.nmaclean.livetv.ui.TifUiRepository
+import com.nmaclean.livetv.ui.components.CategoryBadge
+import com.nmaclean.livetv.ui.components.resolveCategoryBadgeStyle
 import com.nmaclean.livetv.ui.theme.MidnightCyanTokens
 import com.nmaclean.livetv.ui.theme.TvTopBarWithClock
 import com.nmaclean.livetv.ui.theme.TvPillButton
@@ -695,16 +697,14 @@ private fun GuideProgramCell(
     }
 
     val bgColor = when {
-        isFocused -> Color(genre.cardFocusedHex)
-        isLiveNow && genre == TifUiRepository.EpgGenre.GENERAL -> MidnightCyanTokens.CardBgElevated
-        else -> Color(genre.cardBgHex)
+        isFocused -> MidnightCyanTokens.CardBgElevated
+        isLiveNow -> MidnightCyanTokens.CardBgElevated.copy(alpha = 0.9f)
+        else -> MidnightCyanTokens.CardBg.copy(alpha = 0.85f)
     }
-    val accentColor = if (genre != TifUiRepository.EpgGenre.GENERAL) {
-        Color(genre.accentHex)
-    } else if (isLiveNow) {
-        MidnightCyanTokens.CyanAccent
+    val badgeStyle = if (genre != TifUiRepository.EpgGenre.GENERAL) {
+        resolveCategoryBadgeStyle(genre.name)
     } else {
-        Color.Transparent
+        null
     }
     val cellShape = RoundedCornerShape(9.dp)
 
@@ -783,14 +783,6 @@ private fun GuideProgramCell(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (accentColor != Color.Transparent) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .background(accentColor)
-                )
-            }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -827,9 +819,17 @@ private fun GuideProgramCell(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    if (badgeStyle != null && widthDp >= 96.dp) {
+                        CategoryBadge(
+                            label = badgeStyle.label,
+                            background = badgeStyle.background,
+                            textColor = badgeStyle.textColor,
+                            fontSize = 8.sp
+                        )
+                    }
                 }
 
-                if (widthDp >= 72.dp && timeRange.isNotBlank()) {
+                if (widthDp >= 96.dp && timeRange.isNotBlank()) {
                     Spacer(modifier = Modifier.height(1.dp))
                     val metaText = buildString {
                         append(timeRange)

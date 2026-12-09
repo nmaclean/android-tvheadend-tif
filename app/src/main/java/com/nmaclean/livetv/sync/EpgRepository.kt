@@ -21,7 +21,8 @@ object EpgRepository {
         val title: String,
         val summary: String?,
         val startTimeMs: Long,
-        val endTimeMs: Long
+        val endTimeMs: Long,
+        val genre: String? = null
     ) {
         val durationMs: Long get() = (endTimeMs - startTimeMs).coerceAtLeast(1L)
         val progressPercent: Int get() {
@@ -50,7 +51,8 @@ object EpgRepository {
             TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS,
             TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS,
             TvContract.Programs.COLUMN_EVENT_ID,
-            TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA
+            TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA,
+            TvContract.Programs.COLUMN_CANONICAL_GENRE
         )
 
         val programsUri = try {
@@ -77,6 +79,7 @@ object EpgRepository {
                 val endCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS)
                 val eventIdCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_EVENT_ID)
                 val dataCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA)
+                val genreCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_CANONICAL_GENRE)
 
                 while (cursor.moveToNext()) {
                     val eventId = extractEventId(cursor, eventIdCol, dataCol)
@@ -85,8 +88,9 @@ object EpgRepository {
                     val desc = if (descCol >= 0) cursor.getString(descCol) else null
                     val start = if (startCol >= 0) cursor.getLong(startCol) else 0L
                     val end = if (endCol >= 0) cursor.getLong(endCol) else 0L
+                    val genre = if (genreCol >= 0) cursor.getString(genreCol) else null
 
-                    val prog = ProgramInfo(eventId, chId, title, desc, start, end)
+                    val prog = ProgramInfo(eventId, chId, title, desc, start, end, genre)
 
                     if (now in start..end && current == null) {
                         current = prog
@@ -115,7 +119,8 @@ object EpgRepository {
             TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS,
             TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS,
             TvContract.Programs.COLUMN_EVENT_ID,
-            TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA
+            TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA,
+            TvContract.Programs.COLUMN_CANONICAL_GENRE
         )
 
         val programsUri = try {
@@ -142,6 +147,7 @@ object EpgRepository {
                 val endCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS)
                 val eventIdCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_EVENT_ID)
                 val dataCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA)
+                val genreCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_CANONICAL_GENRE)
 
                 while (cursor.moveToNext()) {
                     val eventId = extractEventId(cursor, eventIdCol, dataCol)
@@ -150,8 +156,9 @@ object EpgRepository {
                     val desc = if (descCol >= 0) cursor.getString(descCol) else null
                     val start = if (startCol >= 0) cursor.getLong(startCol) else 0L
                     val end = if (endCol >= 0) cursor.getLong(endCol) else 0L
+                    val genre = if (genreCol >= 0) cursor.getString(genreCol) else null
 
-                    programs.add(ProgramInfo(eventId, chId, title, desc, start, end))
+                    programs.add(ProgramInfo(eventId, chId, title, desc, start, end, genre))
                 }
             }
         } catch (e: Exception) {
@@ -224,7 +231,8 @@ object EpgRepository {
             TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS,
             TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS,
             TvContract.Programs.COLUMN_EVENT_ID,
-            TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA
+            TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA,
+            TvContract.Programs.COLUMN_CANONICAL_GENRE
         )
         val selection = "${TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS} >= ? AND ${TvContract.Programs.COLUMN_START_TIME_UTC_MILLIS} <= ?"
         val selectionArgs = arrayOf(startWindowMs.toString(), endWindowMs.toString())
@@ -247,6 +255,7 @@ object EpgRepository {
                 val endCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_END_TIME_UTC_MILLIS)
                 val eventIdCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_EVENT_ID)
                 val dataCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_INTERNAL_PROVIDER_DATA)
+                val genreCol = cursor.getColumnIndex(TvContract.Programs.COLUMN_CANONICAL_GENRE)
                 val targetSet = targetChannelIds?.toHashSet()
 
                 while (cursor.moveToNext()) {
@@ -259,8 +268,9 @@ object EpgRepository {
                     val eventId = extractEventId(cursor, eventIdCol, dataCol)
                     val title = if (titleCol >= 0) cursor.getString(titleCol) ?: "No Title" else "No Title"
                     val desc = if (descCol >= 0) cursor.getString(descCol) else null
+                    val genre = if (genreCol >= 0) cursor.getString(genreCol) else null
                     map.getOrPut(chId) { mutableListOf() }
-                        .add(ProgramInfo(eventId, chId, title, desc, start, end))
+                        .add(ProgramInfo(eventId, chId, title, desc, start, end, genre))
                 }
             }
         } catch (e: Exception) {
