@@ -88,7 +88,13 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.key(activePalette.id) {
             TvTheme(palette = activePalette) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    TvhLauncherShell(
+                    com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
+                        channel = fullscreenChannel ?: previewChannel,
+                        isFullscreen = fullscreenChannel != null,
+                        previewBounds = previewBounds
+                    )
+                    if (fullscreenChannel == null) {
+                        TvhLauncherShell(
                         onTuneChannel = { channel -> fullscreenChannel = channel },
                     onOpenSettings = { startActivity(Intent(this@MainActivity, InputManagerActivity::class.java)) },
                     onScheduleProgram = { channel, program, onRefresh ->
@@ -106,11 +112,7 @@ class MainActivity : ComponentActivity() {
                     onPreviewChannelChanged = { ch -> previewChannel = ch },
                     onPreviewBoundsChanged = { bounds -> previewBounds = bounds }
                 )
-                com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
-                    channel = fullscreenChannel ?: previewChannel,
-                    isFullscreen = fullscreenChannel != null,
-                    previewBounds = previewBounds
-                )
+                    }
                 }
             }
             }
