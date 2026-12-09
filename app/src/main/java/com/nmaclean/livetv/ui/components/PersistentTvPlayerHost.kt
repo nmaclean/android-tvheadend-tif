@@ -114,6 +114,8 @@ fun PersistentTvPlayerHost(
                 TvView(context).apply {
                     isFocusable = false
                     isFocusableInTouchMode = false
+                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     setCallback(object : TvView.TvInputCallback() {
                         override fun onVideoAvailable(inputId: String) {
                             onVideoAvailableChanged(true)
