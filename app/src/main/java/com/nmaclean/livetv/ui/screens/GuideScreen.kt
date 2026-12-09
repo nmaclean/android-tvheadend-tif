@@ -576,7 +576,7 @@ fun GuideScreen(
                                                 isRecordingScheduled = isRecordingScheduled,
                                                 widthDp = widthDp,
                                                 onFocused = {
-                                                    if (progIdx == 0 && !isVerticalNav && (System.currentTimeMillis() - lastHorizontalKeyMs) > 400L) {
+                                                    if (progIdx == 0 && (System.currentTimeMillis() - lastHorizontalKeyMs) > 400L) {
                                                         val targetIdx = findTargetProgIndex(rowIndex)
                                                         if (targetIdx > 0) {
                                                             runCatching { cellFocusRequesters[rowIndex][targetIdx].requestFocus() }
