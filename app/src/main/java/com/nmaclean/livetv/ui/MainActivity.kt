@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
             var activeTvView by remember { mutableStateOf<android.media.tv.TvView?>(null) }
             var isPreviewVideoPlaying by remember { mutableStateOf(false) }
             var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
-
+    
             androidx.activity.compose.BackHandler(enabled = fullscreenChannel != null) {
                 fullscreenChannel = null
             }
@@ -256,7 +256,6 @@ class MainActivity : ComponentActivity() {
         initialFocusedChannelId: Long? = null,
         onChannelsUpdated: (List<TvhChannel>, Map<Long, EpgRepository.ChannelEpg>) -> Unit
     ) {
-        var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
         var channels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
         var currentEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
         var guidePrograms by remember { mutableStateOf<Map<Long, List<EpgRepository.ProgramInfo>>>(emptyMap()) }
@@ -313,7 +312,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(shortcutNavTick.intValue) {
             val dest = shortcutDestination.value
             if (shortcutNavTick.intValue > 0 && dest != null) {
-                selectedDestination = dest
+                onSelectDestination(dest)
                 if (dest == TvNavDestination.GUIDE) {
                     focusGuideTick++
                 }
@@ -361,7 +360,7 @@ class MainActivity : ComponentActivity() {
                     if (dest == TvNavDestination.SETTINGS) {
                         onOpenSettings()
                     } else {
-                        selectedDestination = dest
+                        onSelectDestination(dest)
                         if (dest == TvNavDestination.GUIDE) {
                             focusGuideTick++
                         }
