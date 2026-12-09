@@ -94,6 +94,12 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.key(activePalette.id) {
             TvTheme(palette = activePalette) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
+                        channel = fullscreenChannel ?: previewChannel,
+                        isFullscreen = fullscreenChannel != null,
+                        previewBounds = previewBounds,
+                        onTvViewReady = { tv -> activeTvView = tv }
+                    )
                     if (fullscreenChannel == null) {
                         TvhLauncherShell(
                         onTuneChannel = { channel -> fullscreenChannel = channel },
@@ -118,12 +124,6 @@ class MainActivity : ComponentActivity() {
                     }
                 )
                     }
-                    com.nmaclean.livetv.ui.components.PersistentTvPlayerHost(
-                        channel = fullscreenChannel ?: previewChannel,
-                        isFullscreen = fullscreenChannel != null,
-                        previewBounds = previewBounds,
-                        onTvViewReady = { tv -> activeTvView = tv }
-                    )
                     if (fullscreenChannel != null) {
                         val fsChannel = fullscreenChannel!!
                         var showOsd by remember(fsChannel.id) { mutableStateOf(true) }
