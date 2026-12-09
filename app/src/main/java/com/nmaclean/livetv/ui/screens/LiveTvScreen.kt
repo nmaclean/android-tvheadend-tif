@@ -347,46 +347,28 @@ internal fun LiveTvHeroPanel(
                     }
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
-                    if (badgeStyle != null) {
+                if (badgeStyle != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
                         CategoryBadge(
                             label = badgeStyle.label,
                             background = badgeStyle.background,
                             textColor = badgeStyle.textColor
                         )
                     }
-                    if (!current?.summary.isNullOrBlank()) {
-                        Text(
-                            text = current?.summary ?: "",
-                            color = MidnightCyanTokens.TextSecondary,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TvPillButton(
-                    label = "Watch Live",
-                    selected = true,
-                    onClick = onWatchLive
-                )
-                if (current != null) {
-                    TvPillButton(
-                        label = "Record",
-                        selected = false,
-                        onClick = onRecord
-                    )
-                    TvPillButton(
-                        label = "Series Link",
-                        selected = false,
-                        onClick = onSeriesLink
+                if (!current?.summary.isNullOrBlank()) {
+                    Text(
+                        text = current?.summary ?: "",
+                        color = MidnightCyanTokens.TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
             }
