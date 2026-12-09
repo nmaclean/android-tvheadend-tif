@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,6 +100,7 @@ fun TvNavigationRail(
             .fillMaxHeight()
             .background(MidnightCyanTokens.RailBg)
             .onFocusChanged { railHasFocus = it.hasFocus }
+            .focusGroup()
             .focusProperties {
                 enter = { destinationRequesters[selectedDestination] ?: FocusRequester.Default }
             }
