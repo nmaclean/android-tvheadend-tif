@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.media3.common.util.UnstableApi
 import com.nmaclean.livetv.model.TvhChannel
@@ -101,6 +102,11 @@ class MainActivity : ComponentActivity() {
                         onTvViewReady = { tv -> activeTvView = tv }
                     )
                     if (fullscreenChannel == null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                        ) {
                         TvhLauncherShell(
                         onTuneChannel = { channel -> fullscreenChannel = channel },
                     onOpenSettings = { startActivity(Intent(this@MainActivity, InputManagerActivity::class.java)) },
@@ -123,6 +129,7 @@ class MainActivity : ComponentActivity() {
                         osdEpg = epg
                     }
                 )
+                        }
                     }
                     if (fullscreenChannel != null) {
                         val fsChannel = fullscreenChannel!!
