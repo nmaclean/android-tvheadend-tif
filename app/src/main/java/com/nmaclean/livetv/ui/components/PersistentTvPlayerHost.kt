@@ -38,6 +38,7 @@ fun PersistentTvPlayerHost(
     isFullscreen: Boolean,
     previewBounds: Rect?,
     onTvViewReady: (TvView?) -> Unit = {},
+    onVideoAvailableChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -85,6 +86,7 @@ fun PersistentTvPlayerHost(
         if (!isFullscreen) {
             delay(250L)
         }
+        onVideoAvailableChanged(false)
         val uri = runCatching { TvContract.buildChannelUri(target.id) }.getOrNull() ?: return@LaunchedEffect
         if (target.inputId.isBlank()) return@LaunchedEffect
         runCatching {
@@ -112,6 +114,14 @@ fun PersistentTvPlayerHost(
                 TvView(context).apply {
                     isFocusable = false
                     isFocusableInTouchMode = false
+                    setCallback(object : TvView.TvInputCallback() {
+                        override fun onVideoAvailable(inputId: String) {
+                            onVideoAvailableChanged(true)
+                        }
+                        override fun onVideoUnavailable(inputId: String, reason: Int) {
+                            onVideoAvailableChanged(false)
+                        }
+                    })
                 }.also {
                     tvViewRef = it
                     onTvViewReady(it)

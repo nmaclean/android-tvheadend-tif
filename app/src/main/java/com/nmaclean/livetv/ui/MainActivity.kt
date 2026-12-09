@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
             var osdChannels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
             var osdEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
             var activeTvView by remember { mutableStateOf<android.media.tv.TvView?>(null) }
+            var isPreviewVideoPlaying by remember { mutableStateOf(false) }
 
             androidx.activity.compose.BackHandler(enabled = fullscreenChannel != null) {
                 fullscreenChannel = null
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
                         channel = fullscreenChannel ?: previewChannel,
                         isFullscreen = fullscreenChannel != null,
                         previewBounds = previewBounds,
-                        onTvViewReady = { tv -> activeTvView = tv }
+                        onTvViewReady = { tv -> activeTvView = tv },
+                        onVideoAvailableChanged = { playing -> isPreviewVideoPlaying = playing }
                     )
                     if (fullscreenChannel == null) {
                         Box(
@@ -124,6 +126,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onPreviewChannelChanged = { ch -> previewChannel = ch },
                     onPreviewBoundsChanged = { bounds -> previewBounds = bounds },
+                    isPreviewVideoPlaying = isPreviewVideoPlaying,
                     onChannelsUpdated = { chs, epg ->
                         osdChannels = chs
                         osdEpg = epg
@@ -243,6 +246,7 @@ class MainActivity : ComponentActivity() {
         onDeleteSeriesRule: (TvhSeriesRule, () -> Unit) -> Unit,
         onPreviewChannelChanged: (TvhChannel?) -> Unit,
         onPreviewBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit,
+        isPreviewVideoPlaying: Boolean = false,
         onChannelsUpdated: (List<TvhChannel>, Map<Long, EpgRepository.ChannelEpg>) -> Unit
     ) {
         var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
@@ -378,7 +382,8 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onPreviewChannelChanged = onPreviewChannelChanged,
-                        onPreviewBoundsChanged = onPreviewBoundsChanged
+                        onPreviewBoundsChanged = onPreviewBoundsChanged,
+                        isPreviewVideoPlaying = isPreviewVideoPlaying
                     )
                     TvNavDestination.GUIDE -> {
                         LaunchedEffect(focusGuideTick, channels.size) {
