@@ -37,6 +37,7 @@ fun PersistentTvPlayerHost(
     channel: TvhChannel?,
     isFullscreen: Boolean,
     previewBounds: Rect?,
+    onTvViewReady: (TvView?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -112,7 +113,10 @@ fun PersistentTvPlayerHost(
                     isFocusable = false
                     isFocusableInTouchMode = false
                     setZOrderMediaOverlay(true)
-                }.also { tvViewRef = it }
+                }.also {
+                    tvViewRef = it
+                    onTvViewReady(it)
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
