@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
             var osdChannels by remember { mutableStateOf<List<TvhChannel>>(emptyList()) }
             var osdEpg by remember { mutableStateOf<Map<Long, EpgRepository.ChannelEpg>>(emptyMap()) }
             var activeTvView by remember { mutableStateOf<android.media.tv.TvView?>(null) }
-            var isPreviewVideoPlaying by remember { mutableStateOf(false) }
+            val isPreviewVideoPlayingState = remember { mutableStateOf(false) }
             var selectedDestination by remember { mutableStateOf(TvNavDestination.LIVE_TV) }
     
             androidx.activity.compose.BackHandler(enabled = fullscreenChannel != null) {
@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                         isFullscreen = fullscreenChannel != null,
                         previewBounds = previewBounds,
                         onTvViewReady = { tv -> activeTvView = tv },
-                        onVideoAvailableChanged = { playing -> isPreviewVideoPlaying = playing }
+                        onVideoAvailableChanged = { playing -> isPreviewVideoPlayingState.value = playing }
                     )
                     if (fullscreenChannel == null) {
                         Box(
@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onPreviewChannelChanged = { ch -> previewChannel = ch },
                     onPreviewBoundsChanged = { bounds -> previewBounds = bounds },
-                    isPreviewVideoPlaying = isPreviewVideoPlaying,
+                    isPreviewVideoPlaying = isPreviewVideoPlayingState.value,
                     selectedDestination = selectedDestination,
                     onSelectDestination = { selectedDestination = it },
                     initialFocusedChannelId = previewChannel?.id,
