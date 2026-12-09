@@ -386,19 +386,14 @@ fun GuideScreen(
             val progs = rowProgramsByChannelId[filteredChannels.getOrNull(rowIdx)?.id].orEmpty()
             if (progs.isEmpty()) return 0
             val exact = progs.indexOfFirst { (p, _) -> cursorTimeMs in p.startTimeMs..p.endTimeMs }
-            if (exact >= 0) {
-                android.util.Log.d("GuideFocus", "findTargetProgIndex row=$rowIdx cursor=$cursorTimeMs -> exact=$exact")
-                return exact
-            }
-            val targetIdx = progs.indices.minByOrNull { idx ->
+            if (exact >= 0) return exact
+            return progs.indices.minByOrNull { idx ->
                 val p = progs[idx].first
                 val clampedStart = maxOf(p.startTimeMs, alignedStartMs)
                 val clampedEnd = minOf(p.endTimeMs, windowEndMs)
                 val mid = (clampedStart + clampedEnd) / 2L
                 kotlin.math.abs(mid - cursorTimeMs)
             } ?: 0
-            android.util.Log.d("GuideFocus", "findTargetProgIndex row=$rowIdx cursor=$cursorTimeMs -> idx=$targetIdx")
-            return targetIdx
         }
 
         fun focusRowAtCurrentColumn(targetRow: Int) {
@@ -575,7 +570,6 @@ fun GuideScreen(
                                                         cursorTimeMs = ((clampedStartMs + clampedEndMs) / 2L)
                                                             .coerceIn(alignedStartMs, windowEndMs)
                                                     }
-                                                    android.util.Log.d("GuideFocus", "onFocused row=$rowIndex prog=$progIdx isVert=$isVerticalNav cursor=$cursorTimeMs")
                                                 },
                                                 onClick = {
                                                     if (isLiveNow) {
