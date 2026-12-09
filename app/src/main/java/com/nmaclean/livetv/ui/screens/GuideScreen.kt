@@ -375,21 +375,16 @@ fun GuideScreen(
             mutableLongStateOf(System.currentTimeMillis().coerceIn(alignedStartMs, windowEndMs))
         }
 
-        LaunchedEffect(isPreviewVideoPlaying) {
-            android.util.Log.d("GuideFocus", "isPreviewVideoPlaying=$isPreviewVideoPlaying hScroll=${horizontalScrollState.value} row=$focusedRowIndex")
-        }
         val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
         val horizontalStabilitySpec = remember(defaultBringIntoViewSpec) {
             object : BringIntoViewSpec {
                 override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                     val allowHorizontal = (System.currentTimeMillis() - lastHorizontalKeyMs) <= 400L
-                    val dist = if (allowHorizontal) {
+                    return if (allowHorizontal) {
                         defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
                     } else {
                         0f
                     }
-                    android.util.Log.d("GuideFocus", "BringIntoView offset=$offset dist=$dist allow=$allowHorizontal hScroll=${horizontalScrollState.value}")
-                    return dist
                 }
             }
         }
@@ -581,9 +576,16 @@ fun GuideScreen(
                                                 isRecordingScheduled = isRecordingScheduled,
                                                 widthDp = widthDp,
                                                 onFocused = {
+                                                    if (progIdx == 0 && !isVerticalNav && (System.currentTimeMillis() - lastHorizontalKeyMs) > 400L) {
+                                                        val targetIdx = findTargetProgIndex(rowIndex)
+                                                        if (targetIdx > 0) {
+                                                            runCatching { cellFocusRequesters[rowIndex][targetIdx].requestFocus() }
+                                                            return@GuideProgramCell
+                                                        }
+                                                    }
                                                     focusedRowIndex = rowIndex
                                                     focusedIsChannelHeader = false
-                                                focusedChannelId = channel.id
+                                                    focusedChannelId = channel.id
                                                     if (!isVerticalNav) {
                                                         cursorTimeMs = ((clampedStartMs + clampedEndMs) / 2L)
                                                             .coerceIn(alignedStartMs, windowEndMs)
