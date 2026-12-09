@@ -411,6 +411,7 @@ class MainActivity : ComponentActivity() {
                             windowStartMs = windowStartMs,
                             scheduledEventIds = scheduledEventIds,
                             seriesTitles = seriesTitles,
+                            initialChannelId = initialFocusedChannelId,
                             onTuneChannel = onTuneChannel,
                             onScheduleProgram = { ch, prog ->
                                 if (TifUiRepository.canRecordInput(this@MainActivity, ch.inputId)) {
