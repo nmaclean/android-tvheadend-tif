@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -369,6 +370,7 @@ fun GuideScreen(
         }
         var focusedIsChannelHeader by remember { mutableStateOf(false) }
         var isVerticalNav by remember { mutableStateOf(false) }
+        var lastHorizontalKeyMs by remember { mutableLongStateOf(0L) }
         var cursorTimeMs by remember(alignedStartMs, windowEndMs) {
             mutableLongStateOf(System.currentTimeMillis().coerceIn(alignedStartMs, windowEndMs))
         }
@@ -377,7 +379,12 @@ fun GuideScreen(
         val horizontalStabilitySpec = remember(defaultBringIntoViewSpec) {
             object : BringIntoViewSpec {
                 override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-                    return if (isVerticalNav) 0f else defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                    val allowHorizontal = (System.currentTimeMillis() - lastHorizontalKeyMs) <= 400L
+                    return if (allowHorizontal) {
+                        defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                    } else {
+                        0f
+                    }
                 }
             }
         }
@@ -451,6 +458,7 @@ fun GuideScreen(
                                 android.view.KeyEvent.KEYCODE_DPAD_LEFT,
                                 android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
                                     isVerticalNav = false
+                                    lastHorizontalKeyMs = System.currentTimeMillis()
                                     false
                                 }
                                 else -> false
@@ -629,14 +637,14 @@ private fun GuideNowLabel(alignedStartMs: Long, windowEndMs: Long) {
         modifier = Modifier
             .offset(x = (nowOffsetDp - 18.dp).coerceAtLeast(0.dp))
             .clip(RoundedCornerShape(4.dp))
-            .background(MidnightCyanTokens.CyanAccent.copy(alpha = 0.18f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .background(MidnightCyanTokens.TextPrimary)
+            .padding(horizontal = 7.dp, vertical = 2.dp)
     ) {
         Text(
             text = "NOW",
-            color = MidnightCyanTokens.CyanAccent,
+            color = MidnightCyanTokens.BgGradientBottom,
             fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.6.sp
         )
     }
@@ -659,14 +667,17 @@ private fun GuideNowLineOverlay(
                 val x = (headerPx + nowOffsetPx - scrollState.value).roundToInt()
                 IntOffset(x = x, y = 0)
             }
-            .width(2.dp)
+            .width(1.5.dp)
             .fillMaxHeight()
-            .shadow(
-                elevation = 8.dp,
-                ambientColor = MidnightCyanTokens.CyanAccent,
-                spotColor = MidnightCyanTokens.CyanAccent
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MidnightCyanTokens.TextPrimary.copy(alpha = 0.78f),
+                        MidnightCyanTokens.TextPrimary.copy(alpha = 0.45f),
+                        MidnightCyanTokens.TextPrimary.copy(alpha = 0.18f)
+                    )
+                )
             )
-            .background(MidnightCyanTokens.CyanAccent)
     )
 }
 
