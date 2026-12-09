@@ -111,6 +111,7 @@ fun PersistentTvPlayerHost(
                 TvView(context).apply {
                     isFocusable = false
                     isFocusableInTouchMode = false
+                    setZOrderMediaOverlay(true)
                 }.also { tvViewRef = it }
             },
             modifier = Modifier.fillMaxSize()
