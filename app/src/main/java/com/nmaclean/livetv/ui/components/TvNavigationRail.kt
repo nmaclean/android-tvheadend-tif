@@ -34,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,6 +86,9 @@ fun TvNavigationRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        val settingsFocusRequester = remember { FocusRequester() }
+        val lastTopFocusRequester = remember { FocusRequester() }
+
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -98,12 +104,20 @@ fun TvNavigationRail(
             } else {
                 emptyList()
             }
-            topDestinations.forEach { destination ->
+            topDestinations.forEachIndexed { index, destination ->
+                val isLast = index == topDestinations.lastIndex
                 RailNavItem(
                     destination = destination,
                     selected = selectedDestination == destination,
                     expanded = railHasFocus,
-                    onClick = { onSelectDestination(destination) }
+                    onClick = { onSelectDestination(destination) },
+                    modifier = if (isLast) {
+                        Modifier
+                            .focusRequester(lastTopFocusRequester)
+                            .focusProperties { down = settingsFocusRequester }
+                    } else {
+                        Modifier
+                    }
                 )
             }
         }
@@ -112,7 +126,12 @@ fun TvNavigationRail(
             destination = TvNavDestination.SETTINGS,
             selected = selectedDestination == TvNavDestination.SETTINGS,
             expanded = railHasFocus,
-            onClick = { onSelectDestination(TvNavDestination.SETTINGS) }
+            onClick = { onSelectDestination(TvNavDestination.SETTINGS) },
+            modifier = Modifier
+                .focusRequester(settingsFocusRequester)
+                .focusProperties {
+                    if (hasChannels) up = lastTopFocusRequester
+                }
         )
     }
 }
@@ -123,7 +142,8 @@ private fun RailNavItem(
     destination: TvNavDestination,
     selected: Boolean,
     expanded: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var itemFocused by remember { mutableStateOf(false) }
     val pillColor = when {
@@ -139,7 +159,7 @@ private fun RailNavItem(
     val shape = RoundedCornerShape(12.dp)
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(46.dp)
             .clip(shape)
