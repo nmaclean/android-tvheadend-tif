@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -275,8 +276,7 @@ internal fun LiveTvHeroPanel(
                 .clickable(onClick = onWatchLive),
             contentAlignment = Alignment.Center
         ) {
-            if (!isPreviewVideoPlaying) {
-                if (channel.icon.isNotBlank()) {
+            if (channel.icon.isNotBlank()) {
                 AsyncImage(
                     model = channel.icon,
                     contentDescription = channel.name,
@@ -284,15 +284,16 @@ internal fun LiveTvHeroPanel(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(6.dp))
+                        .alpha(if (isPreviewVideoPlaying) 0f else 1f)
                 )
             } else {
                 Text(
                     text = channel.name.take(3).uppercase(),
                     color = MidnightCyanTokens.TextMuted,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.alpha(if (isPreviewVideoPlaying) 0f else 1f)
                 )
-            }
             }
         }
 
