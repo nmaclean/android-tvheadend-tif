@@ -104,6 +104,7 @@ fun GuideScreen(
     onScheduleProgram: (TvhChannel, EpgRepository.ProgramInfo) -> Unit,
     onPreviewChannelChanged: (TvhChannel?) -> Unit = {},
     onPreviewBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit = {},
+    isPreviewVideoPlaying: Boolean = false,
     gridFocusRequester: FocusRequester = remember { FocusRequester() },
     modifier: Modifier = Modifier
 ) {
@@ -242,7 +243,8 @@ fun GuideScreen(
                         onScheduleProgram(activeChannel, prog)
                     }
                 },
-                onPreviewBoundsChanged = onPreviewBoundsChanged
+                onPreviewBoundsChanged = onPreviewBoundsChanged,
+                isPreviewVideoPlaying = isPreviewVideoPlaying
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
