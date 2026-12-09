@@ -107,7 +107,12 @@ fun PersistentTvPlayerHost(
 
     Box(modifier = boxModifier) {
         AndroidView(
-            factory = { context -> TvView(context).also { tvViewRef = it } },
+            factory = { context ->
+                TvView(context).apply {
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                }.also { tvViewRef = it }
+            },
             modifier = Modifier.fillMaxSize()
         )
     }
