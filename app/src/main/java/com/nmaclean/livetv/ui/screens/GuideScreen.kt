@@ -371,6 +371,7 @@ fun GuideScreen(
         var focusedIsChannelHeader by remember { mutableStateOf(false) }
         var isVerticalNav by remember { mutableStateOf(false) }
         var lastHorizontalKeyMs by remember { mutableLongStateOf(0L) }
+        var lastVerticalKeyMs by remember { mutableLongStateOf(0L) }
         var cursorTimeMs by remember(alignedStartMs, windowEndMs) {
             mutableLongStateOf(System.currentTimeMillis().coerceIn(alignedStartMs, windowEndMs))
         }
@@ -425,10 +426,24 @@ fun GuideScreen(
             }
         }
 
+        val verticalStabilitySpec = remember(defaultBringIntoViewSpec) {
+            object : BringIntoViewSpec {
+                override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                    val allowVertical = (System.currentTimeMillis() - lastVerticalKeyMs) <= 400L
+                    return if (allowVertical) {
+                        defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                    } else {
+                        0f
+                    }
+                }
+            }
+        }
+
         // Schedule Timeline Grid with overlaid vertical NOW line
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides verticalStabilitySpec) {
             LazyColumn(
                 state = lazyListState,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -443,12 +458,14 @@ fun GuideScreen(
                         if (keyEvent.type == KeyEventType.KeyDown) {
                             when (keyEvent.nativeKeyEvent.keyCode) {
                                 android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                                    lastVerticalKeyMs = System.currentTimeMillis()
                                     if (focusedRowIndex + 1 < filteredChannels.size) {
                                         focusRowAtCurrentColumn(focusedRowIndex + 1)
                                     }
                                     true
                                 }
                                 android.view.KeyEvent.KEYCODE_DPAD_UP -> {
+                                    lastVerticalKeyMs = System.currentTimeMillis()
                                     if (focusedRowIndex > 0) {
                                         focusRowAtCurrentColumn(focusedRowIndex - 1)
                                     } else {
@@ -612,6 +629,7 @@ fun GuideScreen(
                         }
                     }
                 }
+            }
             }
 
             // Overlaid vertical NOW tracker line across all rows (isolated 30s tick, layout-phase scroll offset)
