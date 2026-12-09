@@ -215,6 +215,12 @@ fun GuideScreen(
         var focusedChannelId by remember(selectedCategory) {
             mutableStateOf<Long?>(null)
         }
+        LaunchedEffect(filteredChannels.isNotEmpty()) {
+            if (filteredChannels.isNotEmpty()) {
+                delay(50L)
+                runCatching { gridFocusRequester.requestFocus() }
+            }
+        }
         LaunchedEffect(focusedChannelId) {
             val id = focusedChannelId ?: return@LaunchedEffect
             delay(450L)
