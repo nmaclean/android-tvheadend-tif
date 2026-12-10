@@ -100,10 +100,10 @@ fun TvNavigationRail(
             .fillMaxHeight()
             .background(MidnightCyanTokens.RailBg)
             .onFocusChanged { railHasFocus = it.hasFocus }
-            .focusGroup()
             .focusProperties {
                 enter = { destinationRequesters[selectedDestination] ?: FocusRequester.Default }
             }
+            .focusGroup()
             .padding(vertical = MidnightCyanTokens.OverscanVertical, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
