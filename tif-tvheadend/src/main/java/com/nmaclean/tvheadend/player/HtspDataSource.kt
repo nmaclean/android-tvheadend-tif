@@ -95,6 +95,7 @@ class HtspDataSource(private val context: Context) : BaseDataSource(true) {
 
             client = activeClient
             subscriptionToken = activeClient.currentSubscriptionToken
+            HtspConnectionPool.currentSubscriptionId = activeClient.activeSubscriptionId
             activeClient.setSoTimeout(0) // Infinite timeout for streaming to prevent SocketTimeoutException during quiet periods or lulls
             opened = true
             TuneTelemetryTracker.shared.recordStage(TuneStage.HTSP_SUBSCRIBED)
