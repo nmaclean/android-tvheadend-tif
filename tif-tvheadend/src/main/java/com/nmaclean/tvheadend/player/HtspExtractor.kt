@@ -62,6 +62,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     private var minVideoSampleTimeUs: Long = C.TIME_UNSET
     private var lastVideoSampleTimeUs: Long = C.TIME_UNSET
     private var lastAudioSampleTimeUs: Long = C.TIME_UNSET
+    private var expectedSubscriptionId: Long = 0L
     private var waitingForSubscriptionStart = true
     private var firstPacketReported = false
     private val lenBytes = ByteArray(4)
@@ -71,9 +72,10 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
 
     override fun init(output: ExtractorOutput) {
         this.extractorOutput = output
+        this.expectedSubscriptionId = com.nmaclean.tvheadend.htsp.HtspConnectionPool.currentSubscriptionId
         context?.let { TvhSettings.refreshStreamingDebug(it) }
         output.seekMap(SeekMap.Unseekable(C.TIME_UNSET))
-        Log.i(TAG, "=== HtspExtractor initialized ===")
+        Log.i(TAG, "=== HtspExtractor initialized (expectedSubId=$expectedSubscriptionId) ===")
     }
 
     override fun sniff(input: ExtractorInput): Boolean {
@@ -413,7 +415,12 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     }
 
     private fun handleSubscriptionStart(msg: Map<String, Any>) {
-        Log.i(TAG, "Handling subscriptionStart message")
+        val msgSubId = (msg["subscriptionId"] as? Number)?.toLong()
+        if (expectedSubscriptionId > 0L && msgSubId != null && msgSubId != expectedSubscriptionId) {
+            Log.d(TAG, "Ignoring stale subscriptionStart for subscriptionId=$msgSubId (expected=$expectedSubscriptionId)")
+            return
+        }
+        Log.i(TAG, "Handling subscriptionStart message (subscriptionId=$msgSubId)")
         if (tracksEnded) {
             val maxLastSample = lastSampleTimeUsMap.values.maxOrNull()
             if (maxLastSample != null) {
@@ -568,11 +575,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             val isAudio = (trackType == C.TRACK_TYPE_AUDIO)
             val isText = (trackType == C.TRACK_TYPE_TEXT)
 
-            if (!tracksEnded && tracks.isNotEmpty()) {
-                extractorOutput?.endTracks()
-                tracksEnded = true
-            }
-
             val presentationTimeUs = when {
                 ptsUs != C.TIME_UNSET -> ptsUs
                 dtsUs != C.TIME_UNSET -> dtsUs
@@ -708,6 +710,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
         }
 
         if (isAudio && mimeType == MimeTypes.AUDIO_AAC && payloadLength >= 7 && buffer[payloadOffset] == 0xFF.toByte() && (buffer[payloadOffset + 1].toInt() and 0xF6) == 0xF0) {
+            ensureTracksEnded()
             if (audioPktCount <= 3) {
                 val hdr = (0 until minOf(9, payloadLength)).joinToString(" ") { "%02X".format(buffer[payloadOffset + it]) }
                 Log.i(TAG, "ADTS_IN payloadLen=$payloadLength bytes=[$hdr]")
@@ -862,6 +865,8 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
             }
         }
 
+        ensureTracksEnded()
+
         sampleParsable.reset(buffer, payloadOffset + payloadLength)
         sampleParsable.setPosition(payloadOffset)
         trackOutput.sampleData(sampleParsable, payloadLength)
@@ -874,6 +879,13 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
         )
         } catch (e: Throwable) {
             Log.e(TAG, "TVH_STREAM_DEBUG: [MUXPKT ERROR] Exception processing muxpkt: ${e.message}", e)
+        }
+    }
+
+    private fun ensureTracksEnded() {
+        if (!tracksEnded && tracks.isNotEmpty()) {
+            extractorOutput?.endTracks()
+            tracksEnded = true
         }
     }
 

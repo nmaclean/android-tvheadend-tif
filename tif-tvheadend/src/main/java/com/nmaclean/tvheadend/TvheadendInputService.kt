@@ -90,6 +90,7 @@ class TvheadendInputService : TvInputService() {
     inner class TvheadendSession : Session(this@TvheadendInputService), Player.Listener {
         private var player: ExoPlayer? = null
         private var subtitleView: SubtitleView? = null
+        private val uriStreamKeyCache = java.util.concurrent.ConcurrentHashMap<Uri, String>()
         private var currentUri: Uri? = null
         private var currentChannelUuid: String? = null
         private val settings = TvhSettings(baseContext)
@@ -305,9 +306,6 @@ class TvheadendInputService : TvInputService() {
             val streamUri = Uri.parse("htsp://$host:$port/$uuid")
             val p = getOrCreatePlayer()
 
-            // Stop prior playback and flush AudioSink & decoder pipeline before tuning new channel
-            p.stop()
-
             if (this@TvheadendSession.surface?.isValid == true) {
                 Log.i(TAG, "Binding existing valid surface to ExoPlayer.")
                 p.setVideoSurface(this@TvheadendSession.surface)
@@ -318,6 +316,7 @@ class TvheadendInputService : TvInputService() {
 
             val mediaSource = mediaSourceFactory.createMediaSource(MediaItem.fromUri(streamUri))
 
+            // Switch MediaSource in-place without p.stop() so ExoPlayer can flush & reuse MediaCodec
             p.setMediaSource(mediaSource, /* resetPosition= */ true)
             val targetVol = if (currentVolume > 0.0f) currentVolume else 1.0f
             p.volume = targetVol
@@ -447,9 +446,10 @@ class TvheadendInputService : TvInputService() {
             }
             Log.i(TAG, "=== onTune(uri) called: uri=$uri ===")
 
+            val cachedKey = uriStreamKeyCache[uri]
             val lastSegment = uri.lastPathSegment?.toLongOrNull()
-            val cachedChannel = if (lastSegment != null) ChannelRegistry.getChannelById(lastSegment) else null
-            val resolvedStreamKey = if (cachedChannel != null) {
+            val cachedChannel = if (cachedKey == null && lastSegment != null) ChannelRegistry.getChannelById(lastSegment) else null
+            val resolvedStreamKey = cachedKey ?: if (cachedChannel != null) {
                 if (cachedChannel.uuid.isNotEmpty()) cachedChannel.uuid else cachedChannel.id.toString()
             } else null
 
@@ -468,11 +468,14 @@ class TvheadendInputService : TvInputService() {
             tuneJob?.cancel()
             currentUri = uri
 
-            if (cachedChannel != null) {
-                val streamKey = resolvedStreamKey ?: if (cachedChannel.uuid.isNotEmpty()) cachedChannel.uuid else cachedChannel.id.toString()
-                Log.i(TAG, "Instant in-memory tune via ChannelRegistry for URI $uri -> StreamKey $streamKey")
-                currentChannelUuid = streamKey
-                startPlayback(streamKey)
+            if (resolvedStreamKey != null) {
+                Log.i(TAG, "Instant in-memory tune for URI $uri -> StreamKey $resolvedStreamKey")
+                isTimeShiftPaused = false
+                pausedAtMs = 0L
+                totalPausedMs = 0L
+                timeShiftStartMs = System.currentTimeMillis()
+                currentChannelUuid = resolvedStreamKey
+                startPlayback(resolvedStreamKey)
                 return true
             }
 
@@ -597,17 +600,20 @@ class TvheadendInputService : TvInputService() {
                 if (streamKey.isEmpty()) {
                     Log.e(TAG, "ERROR: Channel UUID / StreamKey is empty! Cannot tune.")
                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN)
-                } else if (player != null && currentChannelUuid == streamKey) {
-                    Log.i(TAG, "Channel StreamKey $streamKey resolved and already playing; skipping reload.")
-                    notifyContentAllowed()
-                    notifyVideoAvailable()
                 } else {
-                    isTimeShiftPaused = false
-                    pausedAtMs = 0L
-                    totalPausedMs = 0L
-                    timeShiftStartMs = System.currentTimeMillis()
-                    currentChannelUuid = streamKey
-                    startPlayback(streamKey)
+                    uriStreamKeyCache[uri] = streamKey
+                    if (player != null && currentChannelUuid == streamKey) {
+                        Log.i(TAG, "Channel StreamKey $streamKey resolved and already playing; skipping reload.")
+                        notifyContentAllowed()
+                        notifyVideoAvailable()
+                    } else {
+                        isTimeShiftPaused = false
+                        pausedAtMs = 0L
+                        totalPausedMs = 0L
+                        timeShiftStartMs = System.currentTimeMillis()
+                        currentChannelUuid = streamKey
+                        startPlayback(streamKey)
+                    }
                 }
             }
             return true
