@@ -159,18 +159,26 @@ class MainActivity : ComponentActivity() {
                                 .focusRequester(osdFocusRequester)
                                 .focusable()
                                 .onPreviewKeyEvent { ev ->
-                                    if (ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && !showOsd) {
-                                        when (ev.nativeKeyEvent.keyCode) {
-                                            android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                                            android.view.KeyEvent.KEYCODE_ENTER,
-                                            android.view.KeyEvent.KEYCODE_INFO,
-                                            android.view.KeyEvent.KEYCODE_DPAD_UP,
-                                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
-                                                showOsd = true
-                                                interactionTick++
-                                                true
+                                    if (ev.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN) {
+                                        if (ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK && showOsd && !showTrackSelection) {
+                                            showOsd = false
+                                            return@onPreviewKeyEvent true
+                                        }
+                                        if (!showOsd) {
+                                            when (ev.nativeKeyEvent.keyCode) {
+                                                android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                                                android.view.KeyEvent.KEYCODE_ENTER,
+                                                android.view.KeyEvent.KEYCODE_INFO,
+                                                android.view.KeyEvent.KEYCODE_DPAD_UP,
+                                                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                                                    showOsd = true
+                                                    interactionTick++
+                                                    true
+                                                }
+                                                else -> false
                                             }
-                                            else -> false
+                                        } else {
+                                            false
                                         }
                                     } else {
                                         false
