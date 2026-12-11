@@ -222,11 +222,6 @@ fun GuideScreen(
                 runCatching { gridFocusRequester.requestFocus() }
             }
         }
-        LaunchedEffect(focusedChannelId) {
-            val id = focusedChannelId ?: return@LaunchedEffect
-            delay(450L)
-            previewChannelId = id
-        }
         // Live TV Preview & Details Header
         val activeChannel = filteredChannels.firstOrNull { it.id == previewChannelId }
             ?: filteredChannels.firstOrNull()
@@ -619,7 +614,11 @@ fun GuideScreen(
                                                 },
                                                 onClick = {
                                                     if (isLiveNow) {
-                                                        onTuneChannel(channel)
+                                                        if (previewChannelId != channel.id) {
+                                                            previewChannelId = channel.id
+                                                        } else {
+                                                            onTuneChannel(channel)
+                                                        }
                                                     } else {
                                                         onScheduleProgram(channel, prog)
                                                     }
