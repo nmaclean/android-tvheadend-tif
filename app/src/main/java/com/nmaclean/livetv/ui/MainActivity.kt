@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -344,7 +345,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MidnightCyanTokens.BackgroundBrush)
@@ -352,23 +353,12 @@ class MainActivity : ComponentActivity() {
             val hasRecordableInputs = remember(channels) {
                 channels.any { TifUiRepository.canRecordInput(this@MainActivity, it.inputId) }
             }
-            TvNavigationRail(
-                selectedDestination = selectedDestination,
-                hasChannels = channels.isNotEmpty(),
-                hasRecordableInputs = hasRecordableInputs,
-                onSelectDestination = { dest ->
-                    if (dest == TvNavDestination.SETTINGS) {
-                        onOpenSettings()
-                    } else {
-                        onSelectDestination(dest)
-                        if (dest == TvNavDestination.GUIDE) {
-                            focusGuideTick++
-                        }
-                    }
-                }
-            )
 
-            Box(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = MidnightCyanTokens.RailCollapsedWidth)
+            ) {
                 when (selectedDestination) {
                     TvNavDestination.SEARCH -> SearchScreen(
                         channels = channels,
@@ -609,6 +599,22 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+
+            TvNavigationRail(
+                selectedDestination = selectedDestination,
+                hasChannels = channels.isNotEmpty(),
+                hasRecordableInputs = hasRecordableInputs,
+                onSelectDestination = { dest ->
+                    if (dest == TvNavDestination.SETTINGS) {
+                        onOpenSettings()
+                    } else {
+                        onSelectDestination(dest)
+                        if (dest == TvNavDestination.GUIDE) {
+                            focusGuideTick++
+                        }
+                    }
+                }
+            )
         }
     }
 
