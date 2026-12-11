@@ -20,6 +20,7 @@
     <uses-feature android:name="android.software.live_tv" android:required="true" />
 
     <application
+        android:name=".LiveTvApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner"
