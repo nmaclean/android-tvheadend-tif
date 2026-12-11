@@ -353,11 +353,16 @@ class MainActivity : ComponentActivity() {
             val hasRecordableInputs = remember(channels) {
                 channels.any { TifUiRepository.canRecordInput(this@MainActivity, it.inputId) }
             }
+            val contentFocusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) {
+                runCatching { contentFocusRequester.requestFocus() }
+            }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(start = MidnightCyanTokens.RailCollapsedWidth)
+                    .focusRequester(contentFocusRequester)
             ) {
                 when (selectedDestination) {
                     TvNavDestination.SEARCH -> SearchScreen(

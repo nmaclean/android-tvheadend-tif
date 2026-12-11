@@ -75,17 +75,8 @@ fun TvNavigationRail(
     modifier: Modifier = Modifier
 ) {
     var railHasFocus by remember { mutableStateOf(false) }
-    var expandRail by remember { mutableStateOf(false) }
-    LaunchedEffect(railHasFocus) {
-        if (railHasFocus) {
-            kotlinx.coroutines.delay(50L)
-            expandRail = true
-        } else {
-            expandRail = false
-        }
-    }
     val width by animateDpAsState(
-        targetValue = if (expandRail) MidnightCyanTokens.RailExpandedWidth else MidnightCyanTokens.RailCollapsedWidth,
+        targetValue = if (railHasFocus) MidnightCyanTokens.RailExpandedWidth else MidnightCyanTokens.RailCollapsedWidth,
         label = "railWidth"
     )
 
