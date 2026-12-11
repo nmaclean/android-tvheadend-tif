@@ -216,6 +216,7 @@ fun LiveTvScreen(
                             channel = channel,
                             epg = epg,
                             fallbackCategory = selectedCategory,
+                            isSelected = channel.id == activeChannel.id,
                             onFocused = {},
                             onClick = {
                                 if (activeChannel.id != channel.id) {
@@ -447,11 +448,13 @@ private fun LiveChannelCard(
     channel: TvhChannel,
     epg: EpgRepository.ChannelEpg?,
     fallbackCategory: String,
+    isSelected: Boolean = false,
     onFocused: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val highlighted = isFocused || isSelected
     val current = epg?.currentProgram
     val next = epg?.nextProgram
     val badgeStyle = if (current == null) {
@@ -467,10 +470,10 @@ private fun LiveChannelCard(
             .height(112.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(
-                if (isFocused) MidnightCyanTokens.CardBgElevated
+                if (highlighted) MidnightCyanTokens.CardBgElevated
                 else MidnightCyanTokens.CardBg.copy(alpha = 0.85f)
             )
-            .focusCyanBorder(isFocused, cornerRadius = 10.dp)
+            .focusCyanBorder(highlighted, cornerRadius = 10.dp)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused()
