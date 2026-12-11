@@ -2,6 +2,7 @@ package com.nmaclean.livetv.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -74,8 +75,17 @@ fun TvNavigationRail(
     modifier: Modifier = Modifier
 ) {
     var railHasFocus by remember { mutableStateOf(false) }
+    var expandRail by remember { mutableStateOf(false) }
+    LaunchedEffect(railHasFocus) {
+        if (railHasFocus) {
+            kotlinx.coroutines.delay(50L)
+            expandRail = true
+        } else {
+            expandRail = false
+        }
+    }
     val width by animateDpAsState(
-        targetValue = if (railHasFocus) MidnightCyanTokens.RailExpandedWidth else MidnightCyanTokens.RailCollapsedWidth,
+        targetValue = if (expandRail) MidnightCyanTokens.RailExpandedWidth else MidnightCyanTokens.RailCollapsedWidth,
         label = "railWidth"
     )
 
