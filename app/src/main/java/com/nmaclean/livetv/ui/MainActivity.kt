@@ -144,6 +144,9 @@ class MainActivity : ComponentActivity() {
                         var showOsd by remember(fsChannel.id) { mutableStateOf(true) }
                         var showTrackSelection by remember(fsChannel.id) { mutableStateOf(false) }
                         var interactionTick by remember { mutableIntStateOf(0) }
+                        androidx.activity.compose.BackHandler(enabled = showOsd && !showTrackSelection) {
+                            showOsd = false
+                        }
                         val osdFocusRequester = remember { FocusRequester() }
                         LaunchedEffect(fsChannel.id, showOsd, showTrackSelection) {
                             if (!showOsd && !showTrackSelection) {
