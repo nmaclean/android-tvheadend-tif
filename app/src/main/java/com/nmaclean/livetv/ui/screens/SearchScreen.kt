@@ -169,7 +169,7 @@ fun SearchScreen(
                     .fillMaxSize()
                     .focusRestorer()
             ) {
-                items(matchingChannels, key = { "ch_${it.id}" }) { channel ->
+                items(matchingChannels, key = { "ch_${it.id}" }, contentType = { "channel" }) { channel ->
                     val epg = currentEpg[channel.id]?.currentProgram
                     val showTitle = epg?.title?.takeIf { it.isNotBlank() } ?: channel.name
                     val timeRange = if (epg != null) {
@@ -187,7 +187,7 @@ fun SearchScreen(
                         onClick = { onChannelClick(channel) }
                     )
                 }
-                items(matchingRecordings, key = { "rec_${it.id}" }) { rec ->
+                items(matchingRecordings, key = { "rec_${it.id}" }, contentType = { "recording" }) { rec ->
                     TvMediaCard(
                         title = rec.title,
                         subtitle = "${rec.channelName} • ${rec.durationMinutes}m",

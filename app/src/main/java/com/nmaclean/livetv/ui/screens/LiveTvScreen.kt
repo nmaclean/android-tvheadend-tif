@@ -208,7 +208,8 @@ fun LiveTvScreen(
                 ) {
                     items(
                         items = filteredChannels,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "channel" }
                     ) { channel ->
                         val epg = currentEpg[channel.id]
                         LiveChannelCard(
