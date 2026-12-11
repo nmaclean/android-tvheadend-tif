@@ -215,8 +215,14 @@ fun LiveTvScreen(
                             channel = channel,
                             epg = epg,
                             fallbackCategory = selectedCategory,
-                            onFocused = { focusedChannel = channel },
-                            onClick = { onChannelClick(channel) },
+                            onFocused = {},
+                            onClick = {
+                                if (activeChannel.id != channel.id) {
+                                    focusedChannel = channel
+                                } else {
+                                    onChannelClick(channel)
+                                }
+                            },
                             modifier = if (channel.id == activeChannel.id) {
                                 Modifier.focusRequester(gridFocusRequester)
                             } else {
