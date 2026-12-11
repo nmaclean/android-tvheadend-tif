@@ -47,6 +47,7 @@ fun PersistentTvPlayerHost(
     var isStopped by remember { mutableStateOf(false) }
     var resumeTick by remember { mutableIntStateOf(0) }
     var tunedChannelId by remember { mutableStateOf<Long?>(null) }
+    var tunedInputId by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -77,6 +78,7 @@ fun PersistentTvPlayerHost(
         if (target == null) {
             if (tunedChannelId != null) {
                 tunedChannelId = null
+                tunedInputId = null
                 runCatching { view.reset() }
             }
             return@LaunchedEffect
@@ -84,15 +86,18 @@ fun PersistentTvPlayerHost(
         if (tunedChannelId == target.id) return@LaunchedEffect
 
         if (!isFullscreen) {
-            delay(250L)
+            delay(60L)
         }
         onVideoAvailableChanged(false)
         val uri = runCatching { TvContract.buildChannelUri(target.id) }.getOrNull() ?: return@LaunchedEffect
         if (target.inputId.isBlank()) return@LaunchedEffect
         runCatching {
-            view.reset()
+            if (tunedInputId != null && tunedInputId != target.inputId) {
+                view.reset()
+            }
             view.tune(target.inputId, uri)
             tunedChannelId = target.id
+            tunedInputId = target.inputId
         }
     }
 
