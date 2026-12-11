@@ -461,6 +461,9 @@ object TifUiRepository {
         val rawItems = mutableListOf<TvInputEntry>()
         for (input in tvInputManager.tvInputList) {
             if (input.isPassthroughInput) continue
+            val appFlags = input.serviceInfo?.applicationInfo?.flags ?: 0
+            val isSystemApp = (appFlags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+            if (isSystemApp && input.serviceInfo?.packageName != context.packageName) continue
             var count = 0
             try {
                 val uri = TvContract.buildChannelsUriForInput(input.id)
