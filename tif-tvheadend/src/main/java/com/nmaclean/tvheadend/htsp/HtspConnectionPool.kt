@@ -21,9 +21,6 @@ object HtspConnectionPool {
     private val poolScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var activeClient: HtspClient? = null
 
-    @Volatile
-    var currentSubscriptionId: Long = 0L
-
     fun setStreamingSpeedAsync(speed: Int) {
         val client = synchronized(this) { activeClient } ?: return
         poolScope.launch {
@@ -138,7 +135,6 @@ object HtspConnectionPool {
 
     @Synchronized
     fun releaseStreamingClient() {
-        currentSubscriptionId = 0L
         val client = activeClient
         activeClient = null
         if (client != null) {

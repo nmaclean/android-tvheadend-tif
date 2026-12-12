@@ -62,7 +62,6 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     private var minVideoSampleTimeUs: Long = C.TIME_UNSET
     private var lastVideoSampleTimeUs: Long = C.TIME_UNSET
     private var lastAudioSampleTimeUs: Long = C.TIME_UNSET
-    private var expectedSubscriptionId: Long = 0L
     private var waitingForSubscriptionStart = true
     private var firstPacketReported = false
     private val lenBytes = ByteArray(4)
@@ -72,10 +71,9 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
 
     override fun init(output: ExtractorOutput) {
         this.extractorOutput = output
-        this.expectedSubscriptionId = com.nmaclean.tvheadend.htsp.HtspConnectionPool.currentSubscriptionId
         context?.let { TvhSettings.refreshStreamingDebug(it) }
         output.seekMap(SeekMap.Unseekable(C.TIME_UNSET))
-        Log.i(TAG, "=== HtspExtractor initialized (expectedSubId=$expectedSubscriptionId) ===")
+        Log.i(TAG, "=== HtspExtractor initialized ===")
     }
 
     override fun sniff(input: ExtractorInput): Boolean {
@@ -415,12 +413,7 @@ class HtspExtractor(private val context: Context? = null) : Extractor {
     }
 
     private fun handleSubscriptionStart(msg: Map<String, Any>) {
-        val msgSubId = (msg["subscriptionId"] as? Number)?.toLong()
-        if (expectedSubscriptionId > 0L && msgSubId != null && msgSubId != expectedSubscriptionId) {
-            Log.d(TAG, "Ignoring stale subscriptionStart for subscriptionId=$msgSubId (expected=$expectedSubscriptionId)")
-            return
-        }
-        Log.i(TAG, "Handling subscriptionStart message (subscriptionId=$msgSubId)")
+        Log.i(TAG, "Handling subscriptionStart message")
         if (tracksEnded) {
             val maxLastSample = lastSampleTimeUsMap.values.maxOrNull()
             if (maxLastSample != null) {
