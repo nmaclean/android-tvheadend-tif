@@ -306,6 +306,9 @@ class TvheadendInputService : TvInputService() {
             val streamUri = Uri.parse("htsp://$host:$port/$uuid")
             val p = getOrCreatePlayer()
 
+            // Stop prior playback cleanly so HtspDataSource closes and drains before next subscribe
+            p.stop()
+
             if (this@TvheadendSession.surface?.isValid == true) {
                 Log.i(TAG, "Binding existing valid surface to ExoPlayer.")
                 p.setVideoSurface(this@TvheadendSession.surface)
@@ -316,7 +319,6 @@ class TvheadendInputService : TvInputService() {
 
             val mediaSource = mediaSourceFactory.createMediaSource(MediaItem.fromUri(streamUri))
 
-            // Switch MediaSource in-place without p.stop() so ExoPlayer can flush & reuse MediaCodec
             p.setMediaSource(mediaSource, /* resetPosition= */ true)
             val targetVol = if (currentVolume > 0.0f) currentVolume else 1.0f
             p.volume = targetVol

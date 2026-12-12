@@ -608,11 +608,10 @@ class HtspClient(val host: String, val port: Int) : Closeable {
     fun subscribe(channelIdentifier: Any, profile: String? = null, timeoutMs: Long = 1500L): Map<String, Any?>? {
         val identifier = channelIdentifier.toString()
         val seq = sequenceNumber++
-        val subId = ++activeSubscriptionId
         val subMsg = mutableMapOf<String, Any?>(
             "method" to "subscribe",
             "seq" to seq,
-            "subscriptionId" to subId,
+            "subscriptionId" to 1,
             "weight" to 100,
             "faststart" to if (com.nmaclean.livetv.model.TvhTifSettings.isFaststartCached) 1 else 0,
             "timeshift" to if (com.nmaclean.livetv.model.TvhTifSettings.isTimeshiftCached) 1 else 0,
@@ -666,27 +665,21 @@ class HtspClient(val host: String, val port: Int) : Closeable {
      */
     fun sendSubscriptionSpeed(speed: Int) {
         if (!hasActiveSubscription) return
-        val subId = activeSubscriptionId
-        if (subId <= 0L) return
         try {
             val seq = sequenceNumber++
             sendMessage(
                 mapOf(
                     "method" to "subscriptionSpeed",
                     "seq" to seq,
-                    "subscriptionId" to subId,
+                    "subscriptionId" to 1,
                     "speed" to speed
                 )
             )
-            Log.i(TAG, "Sent HTSP subscriptionSpeed(subscriptionId=$subId, speed=$speed)")
+            Log.i(TAG, "Sent HTSP subscriptionSpeed(speed=$speed)")
         } catch (e: Exception) {
             Log.w(TAG, "Failed to send subscriptionSpeed($speed): ${e.message}")
         }
     }
-
-    @Volatile
-    var activeSubscriptionId: Long = 0L
-        private set
 
     @Volatile
     var hasActiveSubscription: Boolean = false
@@ -707,24 +700,20 @@ class HtspClient(val host: String, val port: Int) : Closeable {
      */
     @Synchronized
     @JvmOverloads
-    fun unsubscribe(expectedToken: Long? = null, drain: Boolean = false) {
+    fun unsubscribe(expectedToken: Long? = null) {
         if (expectedToken != null && expectedToken != currentSubscriptionToken) return
         if (!hasActiveSubscription) return
         hasActiveSubscription = false
-        val subId = activeSubscriptionId
-        if (subId <= 0L) return
         val seq = sequenceNumber++
         val unsubMsg = mapOf(
             "method" to "unsubscribe",
             "seq" to seq,
-            "subscriptionId" to subId
+            "subscriptionId" to 1
         )
         sendMessage(unsubMsg)
-        if (drain) {
-            val drainedCleanly = drainSocketBuffer(120, seq.toLong())
-            if (!drainedCleanly) {
-                flushInputStream()
-            }
+        val drainedCleanly = drainSocketBuffer(120, seq.toLong())
+        if (!drainedCleanly) {
+            flushInputStream()
         }
     }
 
